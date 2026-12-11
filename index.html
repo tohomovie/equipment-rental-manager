@@ -9,6 +9,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+JP:wght@400;500;700&display=swap" rel="stylesheet" />
   <script>
+    // Tailwind CSS カスタムテーマ設定
     tailwind.config = {
       theme: {
         extend: {
@@ -35,6 +36,7 @@
       font-family: "Inter", "Noto Sans JP", sans-serif;
       -webkit-tap-highlight-color: transparent;
     }
+    /* カスタムスクロールバー */
     ::-webkit-scrollbar {
       width: 8px;
       height: 8px;
@@ -76,7 +78,8 @@
             </div>
             <div>
               <h1 class="text-base sm:text-lg font-bold tracking-tight leading-tight">機材貸出管理システム</h1>
-              <p id="syncStatusText" class="text-xs text-slate-300 flex items-center gap-1.5 mt-0.5">
+              <p id="syncStatusText" onclick="openSyncDiagnosticModal()" title="クリックして同期状態・エラー詳細を確認"
+                class="text-xs text-slate-300 flex items-center gap-1.5 mt-0.5 cursor-pointer hover:text-white hover:underline">
                 <span id="syncDot" class="inline-block w-2 h-2 rounded-full bg-amber-400"></span>
                 <span>GAS URL未設定</span>
               </p>
@@ -393,6 +396,8 @@
       editingMasterTarget: null,
       isSyncing: false,
       lastSyncAt: null,
+      lastSyncError: null,
+      lastRawResponse: '',
     };
 
     // =========================================================================
@@ -607,10 +612,25 @@
     // =========================================================================
     // 3. Google Apps Script (GAS) 双方向同期
     // =========================================================================
+    function sanitizeGasUrl(rawUrl) {
+      let url = String(rawUrl || '').trim();
+      // マルチログイン環境の /macros/u/0/s/ などを標準の /macros/s/ に自動補正
+      url = url.replace(/\/macros\/u\/\d+\/s\//i, '/macros/s/');
+      return url;
+    }
+
+    function formatSyncErrorMessage(err) {
+      const msg = String(err?.message || err || '不明なエラー');
+      if (/Failed to fetch|NetworkError|Load failed/i.test(msg)) {
+        return '通信がブロックされました (Failed to fetch)。GASのデプロイ設定で「アクセスできるユーザー」が【全員】になっているか、URLが正しいか確認してください。';
+      }
+      return msg;
+    }
+
     function setSyncStatus(statusType, text) {
       const dot = document.getElementById('syncDot');
       const label = document.getElementById('syncStatusText').querySelector('span:last-child');
-      label.textContent = text;
+      label.textContent = statusType === 'error' ? `${text}（クリックで詳細）` : text;
       dot.className = 'inline-block w-2 h-2 rounded-full ' + (
         statusType === 'ok' ? 'bg-emerald-400' :
         statusType === 'syncing' ? 'bg-blue-400 animate-ping' :
@@ -621,111 +641,49 @@
     function saveLocalCache() {
       try {
         localStorage.setItem(STORAGE_KEY_CACHE, JSON.stringify({
-          equipments: state.equipments,
-          rentals: state.rentals,
-          lastSyncAt: state.lastSyncAt,
-        }));
-      } catch (e) { /* ignore quota errors */ }
-    }
-
-    function loadLocalCache() {
-      try {
-        const raw = localStorage.getItem(STORAGE_KEY_CACHE);
-        if (!raw) return;
-        const parsed = JSON.parse(raw);
-        if (Array.isArray(parsed.equipments)) state.equipments = parsed.equipments;
-        if (Array.isArray(parsed.rentals)) state.rentals = parsed.rentals;
-        state.lastSyncAt = parsed.lastSyncAt || null;
-      } catch (e) { /* ignore */ }
-    }
-
-    function normalizeEquipmentFromGas(raw) {
-      let id = String(raw.equipmentId ?? raw.id ?? raw['管理番号'] ?? raw['機材ID'] ?? '').trim();
-      if (id.toLowerCase() === BULK_ID_LABEL.toLowerCase()) id = '';
-      const name = String(raw.equipmentName ?? raw.name ?? raw['機材名'] ?? '').trim();
-      let model = String(raw.equipmentModel ?? raw.model ?? raw['型番'] ?? raw['モデル'] ?? '').trim();
-      if (model === '(型番なし)') model = '';
-      let category = String(raw.category ?? raw['カテゴリ'] ?? raw['ジャンル'] ?? raw['分類'] ?? '').trim();
-      if (!category) category = '未分類';
-
-      const rawRepair = raw.isUnderRepair ?? raw.underRepair ?? raw['修理中'] ?? raw['故障'] ?? false;
-      let isUnderRepair = rawRepair === true || rawRepair === 1 || String(rawRepair).toLowerCase() === 'true' || rawRepair === '1' || rawRepair === 'はい' || rawRepair === '修理中';
-
-      let totalQuantity = Math.max(1, parseInt(raw.totalQuantity ?? raw.totalQty ?? raw['総在庫数'] ?? raw['数量'] ?? 1, 10) || 1);
-      let repairQuantity = Math.max(0, parseInt(raw.repairQuantity ?? raw.repairQty ?? raw['修理中数'] ?? (isUnderRepair ? 1 : 0), 10) || 0);
-
-      if (id) {
-        totalQuantity = 1;
-        repairQuantity = isUnderRepair ? 1 : 0;
-      } else {
-        if (repairQuantity > totalQuantity) repairQuantity = totalQuantity;
-        isUnderRepair = repairQuantity >= totalQuantity;
-      }
-
-      return {
-        equipmentId: id,
-        equipmentName: name,
-        equipmentModel: model,
-        category,
-        isUnderRepair,
-        totalQuantity,
-        repairQuantity,
-        groupSortOrder: parseInt(raw.groupSortOrder ?? raw.groupOrder ?? 0, 10) || 0,
-        modelSortOrder: parseInt(raw.modelSortOrder ?? raw.modelOrder ?? 0, 10) || 0,
-        itemSortOrder: parseInt(raw.itemSortOrder ?? raw.itemOrder ?? 0, 10) || 0,
-      };
-    }
-
-    function normalizeRentalFromGas(raw) {
-      const syncId = String(raw.syncId ?? '').trim() || generateSyncId();
-      let equipmentId = String(raw.equipmentId ?? '').trim();
-      if (equipmentId.toLowerCase() === BULK_ID_LABEL.toLowerCase()) equipmentId = '';
-      let equipmentModel = String(raw.equipmentModel ?? '').trim();
-      if (equipmentModel === '(型番なし)') equipmentModel = '';
-
-      const rentDt = parseDateTime(raw.rentDate, getNowMinute());
-      const dueDt = parseDateTime(raw.dueDate, getNowMinute());
-      const retDt = parseDateTime(raw.returnDate, null);
-
-      return {
-        syncId,
-        equipmentId,
-        equipmentName: String(raw.equipmentName ?? '').trim(),
-        equipmentModel,
-        quantity: Math.max(1, parseInt(raw.quantity ?? raw.qty ?? raw['数量'] ?? 1, 10) || 1),
-        studentId: '',
-        studentName: String(raw.studentName ?? '').trim(),
-        rentDate: formatDateTimeStorage(rentDt),
-        dueDate: formatDateTimeStorage(dueDt),
-        returnDate: retDt ? formatDateTimeStorage(retDt) : '',
-      };
-    }
-
+// ... existing code ... -->
     async function syncFromSheet(silent = false) {
       if (!state.gasUrl) {
         if (!silent) openGasSettingsModal();
-        return;
+        return { ok: false, error: 'GAS URLが設定されていません' };
       }
-      if (state.isSyncing) return;
+      if (state.isSyncing) return { ok: false, error: 'すでに同期処理を実行中です' };
       state.isSyncing = true;
       setSyncStatus('syncing', 'スプレッドシートと同期中...');
 
       try {
-        const res = await fetch(state.gasUrl, { method: 'GET', redirect: 'follow' });
+        const res = await fetch(state.gasUrl, {
+          method: 'GET',
+          redirect: 'follow',
+          cache: 'no-store',
+        });
         if (!res.ok) throw new Error(`HTTPエラー (${res.status})`);
         const text = await res.text();
-        if (!text.trim().startsWith('{')) {
-          throw new Error('JSON以外の応答が返されました。GASのアクセス権限（全員）とURLを確認してください。');
+        state.lastRawResponse = text.slice(0, 500);
+
+        const trimmed = text.trim();
+        if (!trimmed.startsWith('{') && !trimmed.startsWith('[')) {
+          if (/accounts\.google\.com|ServiceLogin/i.test(trimmed)) {
+            throw new Error('Googleログイン画面が返されました。GASのデプロイ設定で「アクセスできるユーザー」を【全員】に変更してください。');
+          }
+          throw new Error('JSON以外の応答が返されました。GASのWebアプリURLとデプロイ設定を確認してください。');
         }
-        const data = JSON.parse(text);
-        if (data.ok === false) {
+
+        const parsed = JSON.parse(trimmed);
+        const data = Array.isArray(parsed) ? { items: parsed } : (parsed.data && typeof parsed.data === 'object' ? parsed.data : parsed);
+
+        if (data.ok === false || data.success === false || data.status === 'error') {
           throw new Error(data.error || data.message || 'GAS側でエラーが発生しました');
         }
 
-        if (Array.isArray(data.items)) {
+        const rawItems = Array.isArray(data.items) ? data.items
+          : Array.isArray(data.equipments) ? data.equipments
+          : Array.isArray(data.master) ? data.master : null;
+
+        if (rawItems) {
           const seen = new Set();
           const list = [];
-          for (const raw of data.items) {
+          for (const raw of rawItems) {
             const item = normalizeEquipmentFromGas(raw);
             if (!item.equipmentName) continue;
             const k = buildEquipmentKey(item.equipmentId, item.equipmentName, item.equipmentModel);
@@ -738,13 +696,18 @@
           state.equipments = list;
         }
 
-        if (Array.isArray(data.rentals)) {
-          state.rentals = data.rentals
+        const rawRentals = Array.isArray(data.rentals) ? data.rentals
+          : Array.isArray(data.records) ? data.records
+          : Array.isArray(data.history) ? data.history : null;
+
+        if (rawRentals) {
+          state.rentals = rawRentals
             .map(normalizeRentalFromGas)
             .filter(r => r.equipmentName);
         }
 
         state.lastSyncAt = new Date().toISOString();
+        state.lastSyncError = null;
         saveLocalCache();
         refreshAllViews();
 
@@ -753,14 +716,50 @@
         if (!silent) {
           showToast(`同期完了：機材 ${state.equipments.length}件 / 履歴 ${state.rentals.length}件`, 'success');
         }
+        return { ok: true };
       } catch (err) {
         console.error(err);
+        const friendlyMsg = formatSyncErrorMessage(err);
+        state.lastSyncError = friendlyMsg;
         setSyncStatus('error', '同期エラー');
         if (!silent) {
-          showToast(`同期に失敗しました: ${err.message}`, 'error');
+          showToast(`同期失敗: ${friendlyMsg}`, 'error');
         }
+        return { ok: false, error: friendlyMsg };
       } finally {
         state.isSyncing = false;
+      }
+    }
+
+    async function postToGas(payloadObj) {
+      if (!state.gasUrl) return;
+      setSyncStatus('syncing', 'シートへ送信中...');
+      try {
+        const res = await fetch(state.gasUrl, {
+          method: 'POST',
+          redirect: 'follow',
+          cache: 'no-store',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify(payloadObj),
+        });
+        if (!res.ok) throw new Error(`HTTPエラー (${res.status})`);
+        const text = await res.text();
+        state.lastRawResponse = text.slice(0, 500);
+        if (text.trim().startsWith('{')) {
+          const data = JSON.parse(text);
+          if (data.ok === false || data.success === false) {
+            throw new Error(data.error || data.message || 'GAS送信エラー');
+          }
+        }
+        state.lastSyncError = null;
+        const nowStr = new Date().toLocaleTimeString('ja-JP', { hour: '2-digit', minute: '2-digit' });
+        setSyncStatus('ok', `送信完了 (${nowStr})`);
+      } catch (err) {
+        console.error(err);
+        const friendlyMsg = formatSyncErrorMessage(err);
+        state.lastSyncError = friendlyMsg;
+        setSyncStatus('error', 'シート送信失敗');
+        showToast(`スプレッドシートへの反映に失敗: ${friendlyMsg}`, 'error');
       }
     }
 
@@ -822,7 +821,7 @@
           equipmentName: r.equipmentName,
           equipmentModel: r.equipmentModel || '',
           quantity: Math.max(1, Number(r.quantity) || 1),
-          studentId: '',
+          studentId: r.studentId || '',
           studentName: r.studentName,
           rentDate: r.rentDate,
           dueDate: r.dueDate,
@@ -995,9 +994,10 @@
     function groupRentalsByPerson(records, isHistory) {
       const map = new Map();
       for (const r of records) {
-        const key = (r.studentName || '').trim();
+        const sid = (r.studentId || '').trim();
+        const key = `${sid.toUpperCase()}\u001F${r.studentName}`;
         if (!map.has(key)) {
-          map.set(key, { studentName: r.studentName, records: [] });
+          map.set(key, { studentId: sid, studentName: r.studentName, records: [] });
         }
         map.get(key).records.push(r);
       }
@@ -1027,7 +1027,7 @@
         .map(enrichRentalRecord)
         .filter(r => !r.retDt)
         .filter(r => cat === 'すべて' || r.category === cat)
-        .filter(r => !kw || [r.studentName, r.equipmentName, r.equipmentModel, r.equipmentId, r.category]
+        .filter(r => !kw || [r.studentId, r.studentName, r.equipmentName, r.equipmentModel, r.equipmentId, r.category]
           .some(v => String(v || '').toLowerCase().includes(kw)));
 
       const groups = groupRentalsByPerson(filtered, false);
@@ -1072,12 +1072,16 @@
         const minRent = new Date(Math.min(...g.records.map(r => r.rentDt)));
         const maxDue = new Date(Math.max(...g.records.map(r => r.dueDt)));
         const syncIdsJson = escapeHtml(JSON.stringify(g.records.map(r => r.syncId)));
+        const studentIdBadge = g.studentId
+          ? `<span class="px-2 py-0.5 rounded-md bg-slate-800 text-white text-xs font-bold">${escapeHtml(g.studentId)}</span>`
+          : '';
 
         return `
-          <div onclick="openPersonDetailModal('${escapeJsAttr(g.studentName)}', false)"
+          <div onclick="openPersonDetailModal('${escapeJsAttr(g.studentId)}', '${escapeJsAttr(g.studentName)}', false)"
             class="rounded-2xl border ${cardBorder} p-4 shadow-sm hover:shadow-md transition cursor-pointer">
             <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-2.5">
               <div class="flex flex-wrap items-center gap-2">
+                ${studentIdBadge}
                 <span class="text-base font-bold text-slate-800">${escapeHtml(g.studentName)}</span>
                 ${badgeHtml}
               </div>
@@ -1158,7 +1162,7 @@
       const matchedKeys = new Set();
       if (kw) {
         for (const r of monthRentals) {
-          if (String(r.studentName || '').toLowerCase().includes(kw)) {
+          if ([r.studentId, r.studentName].some(v => String(v || '').toLowerCase().includes(kw))) {
             matchedKeys.add(buildEquipmentKey(r.equipmentId, r.equipmentName, r.equipmentModel));
           }
         }
@@ -1272,10 +1276,11 @@
                 const widthPx = Math.max(28, (endDay - startDay + 1) * 32 - 4);
                 const barColor = r.retDt ? 'bg-emerald-500' : (r.isOverdue ? 'bg-red-600' : (r.isScheduled ? 'bg-amber-500' : 'bg-blue-600'));
                 const barLabel = eq.isBulk ? `${r.studentName} (x${r.quantity})` : r.studentName;
+                const tooltipUser = r.studentId ? `${r.studentName} (${r.studentId})` : r.studentName;
 
                 barsHtml += `<button onclick="event.stopPropagation(); openSingleRentalModal('${escapeJsAttr(r.syncId)}')"
                   style="left:${leftPx}px; width:${widthPx}px;"
-                  title="${escapeHtml(r.studentName)} | ${formatShortDateTime(r.rentDt)} ～ ${formatShortDateTime(r.dueDt)}"
+                  title="${escapeHtml(tooltipUser)} | ${formatShortDateTime(r.rentDt)} ～ ${formatShortDateTime(r.dueDt)}"
                   class="absolute top-1.5 h-6 px-1.5 rounded-md ${barColor} text-white text-[11px] font-bold truncate shadow-sm hover:brightness-110 transition text-left">
                   ${escapeHtml(barLabel)}
                 </button>`;
@@ -1332,7 +1337,7 @@
         .map(enrichRentalRecord)
         .filter(r => !!r.retDt)
         .filter(r => cat === 'すべて' || r.category === cat)
-        .filter(r => !kw || [r.studentName, r.equipmentName, r.equipmentModel, r.equipmentId, r.category]
+        .filter(r => !kw || [r.studentId, r.studentName, r.equipmentName, r.equipmentModel, r.equipmentId, r.category]
           .some(v => String(v || '').toLowerCase().includes(kw)));
 
       const groups = groupRentalsByPerson(filtered, true);
@@ -1362,12 +1367,16 @@
         }).join('');
 
         const latestRet = new Date(Math.max(...g.records.map(r => r.retDt)));
+        const studentIdBadge = g.studentId
+          ? `<span class="px-2 py-0.5 rounded-md bg-slate-700 text-white text-xs font-bold">${escapeHtml(g.studentId)}</span>`
+          : '';
 
         return `
-          <div onclick="openPersonDetailModal('${escapeJsAttr(g.studentName)}', true)"
+          <div onclick="openPersonDetailModal('${escapeJsAttr(g.studentId)}', '${escapeJsAttr(g.studentName)}', true)"
             class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm hover:shadow-md transition cursor-pointer">
             <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-2.5">
               <div class="flex flex-wrap items-center gap-2">
+                ${studentIdBadge}
                 <span class="text-base font-bold text-slate-800">${escapeHtml(g.studentName)}</span>
                 ${badgeHtml}
               </div>
@@ -1387,7 +1396,7 @@
         .map(enrichRentalRecord)
         .filter(r => !!r.retDt)
         .filter(r => cat === 'すべて' || r.category === cat)
-        .filter(r => !kw || [r.studentName, r.equipmentName, r.equipmentModel, r.equipmentId, r.category]
+        .filter(r => !kw || [r.studentId, r.studentName, r.equipmentName, r.equipmentModel, r.equipmentId, r.category]
           .some(v => String(v || '').toLowerCase().includes(kw)));
 
       if (records.length === 0) {
@@ -1400,7 +1409,7 @@
         return /[",\r\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
       };
 
-      const lines = ['SyncID,カテゴリ,機材名,型番,管理番号,数量,氏名,貸出開始,返却期限,返却日時,備考'];
+      const lines = ['SyncID,カテゴリ,機材名,型番,管理番号,数量,学籍番号,氏名,貸出開始,返却期限,返却日時,備考'];
       for (const r of records) {
         lines.push([
           r.syncId,
@@ -1409,6 +1418,7 @@
           r.equipmentModel,
           r.isBulk ? BULK_ID_LABEL : r.equipmentId,
           r.quantity,
+          r.studentId,
           r.studentName,
           r.rentDate,
           r.dueDate,
@@ -1595,233 +1605,228 @@
       const nextIdx = idx + direction;
       if (idx < 0 || nextIdx < 0 || nextIdx >= names.length) return;
       names.splice(idx, 1);
-      names.splice(nextIdx, 0, eqName);
+    // --- GAS URL 設定 & エラー診断モーダル ---
+    const GAS_TEMPLATE_CODE = `// Google Apps Script (Code.gs) サンプル
+// スプレッドシートの「拡張機能」>「Apps Script」に貼り付け、
+// 「デプロイ」>「新しいデプロイ」> 種類「ウェブアプリ」> アクセスできるユーザー「全員」で公開してください。
 
-      names.forEach((name, i) => {
-        state.equipments.forEach(e => {
-          if (e.equipmentName === name) e.groupSortOrder = i + 1;
-        });
-      });
-      state.equipments.sort(compareEquipmentItems);
-      saveLocalCache();
-      refreshAllViews();
-      await pushEquipmentsToSheet(true);
+function doGet(e) {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  const itemSheet = getOrCreateSheet_(ss, '機材マスタ', [
+    '管理番号', '機材名', '型番', 'カテゴリ', '修理中', '総在庫数', '修理中数', 'groupSortOrder', 'modelSortOrder', 'itemSortOrder'
+  ]);
+  const rentalSheet = getOrCreateSheet_(ss, '貸出履歴', [
+    'syncId', '管理番号', '機材名', '型番', '数量', '学籍番号', '氏名', '貸出開始', '返却期限', '返却日時'
+  ]);
+
+  const items = sheetToObjects_(itemSheet).map(r => ({
+    equipmentId: String(r['管理番号'] || ''),
+    equipmentName: String(r['機材名'] || ''),
+    equipmentModel: String(r['型番'] || ''),
+    category: String(r['カテゴリ'] || '未分類'),
+    isUnderRepair: r['修理中'] === true || String(r['修理中']).toUpperCase() === 'TRUE' || r['修理中'] === '修理中',
+    totalQuantity: Number(r['総在庫数'] || 1),
+    repairQuantity: Number(r['修理中数'] || 0),
+    groupSortOrder: Number(r['groupSortOrder'] || 0),
+    modelSortOrder: Number(r['modelSortOrder'] || 0),
+    itemSortOrder: Number(r['itemSortOrder'] || 0),
+  }));
+
+  const rentals = sheetToObjects_(rentalSheet).map(r => ({
+    syncId: String(r['syncId'] || ''),
+    equipmentId: String(r['管理番号'] || ''),
+    equipmentName: String(r['機材名'] || ''),
+    equipmentModel: String(r['型番'] || ''),
+    quantity: Number(r['数量'] || 1),
+    studentId: String(r['学籍番号'] || ''),
+    studentName: String(r['氏名'] || ''),
+    rentDate: String(r['貸出開始'] || ''),
+    dueDate: String(r['返却期限'] || ''),
+    returnDate: String(r['返却日時'] || ''),
+  }));
+
+  return ContentService
+    .createTextOutput(JSON.stringify({ ok: true, items: items, rentals: rentals }))
+    .setMimeType(ContentService.MimeType.JSON);
+}
+
+function doPost(e) {
+  const lock = LockService.getScriptLock();
+  lock.waitLock(10000);
+  try {
+    const payload = JSON.parse(e.postData.contents);
+    const ss = SpreadsheetApp.getActiveSpreadsheet();
+    const itemSheet = getOrCreateSheet_(ss, '機材マスタ', [
+      '管理番号', '機材名', '型番', 'カテゴリ', '修理中', '総在庫数', '修理中数', 'groupSortOrder', 'modelSortOrder', 'itemSortOrder'
+    ]);
+    const rentalSheet = getOrCreateSheet_(ss, '貸出履歴', [
+      'syncId', '管理番号', '機材名', '型番', '数量', '学籍番号', '氏名', '貸出開始', '返却期限', '返却日時'
+    ]);
+
+    if (payload.action === 'pushEquipments' && Array.isArray(payload.items)) {
+      const rows = payload.items.map(i => [
+        i.equipmentId || '', i.equipmentName || '', i.equipmentModel || '', i.category || '未分類',
+        !!i.isUnderRepair, Number(i.totalQuantity || 1), Number(i.repairQuantity || 0),
+        Number(i.groupSortOrder || 0), Number(i.modelSortOrder || 0), Number(i.itemSortOrder || 0)
+      ]);
+      if (itemSheet.getLastRow() > 1) {
+        itemSheet.getRange(2, 1, itemSheet.getLastRow() - 1, 10).clearContent();
+      }
+      if (rows.length > 0) {
+        itemSheet.getRange(2, 1, rows.length, 10).setValues(rows);
+      }
     }
 
-    async function resetMasterSortOrders() {
-      openConfirmModal(
-        '並び順リセット',
-        '手動で変更した表示順をリセットし、標準の並び順（文字・数値順）に戻しますか？',
-        'リセットする',
-        async () => {
-          state.equipments.forEach(e => {
-            e.groupSortOrder = 0;
-            e.modelSortOrder = 0;
-            e.itemSortOrder = 0;
-          });
-          state.equipments.sort(compareEquipmentItems);
-          saveLocalCache();
-          refreshAllViews();
-          showToast('並び順をリセットしました', 'success');
-          await pushEquipmentsToSheet(true);
+    if (payload.action === 'upsertRentals' && Array.isArray(payload.rentals)) {
+      const data = rentalSheet.getDataRange().getValues();
+      const rowMap = {};
+      for (let r = 1; r < data.length; r++) {
+        if (data[r][0]) rowMap[String(data[r][0])] = r + 1;
+      }
+      payload.rentals.forEach(rec => {
+        const vals = [[
+          rec.syncId, rec.equipmentId || '', rec.equipmentName || '', rec.equipmentModel || '',
+          Number(rec.quantity || 1), rec.studentId || '', rec.studentName || '',
+          rec.rentDate || '', rec.dueDate || '', rec.returnDate || ''
+        ]];
+        if (rowMap[rec.syncId]) {
+          rentalSheet.getRange(rowMap[rec.syncId], 1, 1, 10).setValues(vals);
+        } else {
+          rentalSheet.appendRow(vals[0]);
         }
-      );
+      });
     }
 
-    function renderMasterView() {
-      renderCategoryBar('masterCategoryBar', 'masterCategory');
-      const cat = state.filters.masterCategory;
-      const kw = (document.getElementById('masterSearch').value || '').trim().toLowerCase();
+    if (payload.action === 'deleteRentals' && Array.isArray(payload.syncIds)) {
+      const delSet = new Set(payload.syncIds.map(String));
+      const data = rentalSheet.getDataRange().getValues();
+      for (let r = data.length - 1; r >= 1; r--) {
+        if (delSet.has(String(data[r][0]))) {
+          rentalSheet.deleteRow(r + 1);
+        }
+      }
+    }
 
-      const equipments = getEnrichedEquipments().filter(eq => {
-        if (cat !== 'すべて' && eq.category !== cat) return false;
-        if (!kw) return true;
-        return [eq.equipmentName, eq.equipmentModel, eq.equipmentId, eq.category, eq.isBulk ? BULK_ID_LABEL : '']
-          .some(v => String(v || '').toLowerCase().includes(kw));
-      });
+    return ContentService
+      .createTextOutput(JSON.stringify({ ok: true }))
+      .setMimeType(ContentService.MimeType.JSON);
+  } catch (err) {
+    return ContentService
+      .createTextOutput(JSON.stringify({ ok: false, error: String(err) }))
+      .setMimeType(ContentService.MimeType.JSON);
+  } finally {
+    lock.releaseLock();
+  }
+}
 
-      const container = document.getElementById('masterListContainer');
-      if (equipments.length === 0) {
-        container.innerHTML = `<div class="p-8 text-center text-sm text-slate-500">登録されている機材がありません</div>`;
+function getOrCreateSheet_(ss, name, headers) {
+  let sheet = ss.getSheetByName(name);
+  if (!sheet) {
+    sheet = ss.insertSheet(name);
+    sheet.appendRow(headers);
+  }
+  return sheet;
+}
+
+function sheetToObjects_(sheet) {
+  const values = sheet.getDataRange().getValues();
+  if (values.length < 2) return [];
+  const headers = values[0].map(h => String(h).trim());
+  return values.slice(1).filter(row => row.some(c => c !== '')).map(row => {
+    const obj = {};
+    headers.forEach((h, idx) => { obj[h] = row[idx]; });
+    return obj;
+  });
+}`;
+
+    function openSyncDiagnosticModal() {
+      if (!state.gasUrl) {
+        openGasSettingsModal();
         return;
       }
+      openGasSettingsModal();
+    }
 
-      const nameGroups = new Map();
-      for (const eq of equipments) {
-        if (!nameGroups.has(eq.equipmentName)) nameGroups.set(eq.equipmentName, []);
-        nameGroups.get(eq.equipmentName).push(eq);
+    function copyGasTemplateCode() {
+      const ta = document.createElement('textarea');
+      ta.value = GAS_TEMPLATE_CODE;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      try {
+        document.execCommand('copy');
+        showToast('GASスクリプトをクリップボードにコピーしました', 'success');
+      } catch (e) {
+        showToast('コピーに失敗しました。手動で選択してコピーしてください', 'error');
       }
-
-      let html = '';
-      for (const [eqName, items] of nameGroups.entries()) {
-        const isExp = state.expandedGroups.has(eqName);
-        const totalUnits = items.reduce((s, x) => s + x.totalQuantity, 0);
-        const availUnits = items.reduce((s, x) => s + x.availableQtyNow, 0);
-        const repairUnits = items.reduce((s, x) => s + x.repairQuantity, 0);
-        const cats = Array.from(new Set(items.map(x => x.category))).join(' / ');
-
-        html += `
-          <div onclick="toggleGroupExpand('${escapeJsAttr(eqName)}')"
-            class="bg-slate-100 hover:bg-slate-200/70 border-b border-slate-200 px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 cursor-pointer">
-            <div class="flex items-center gap-2 font-bold text-sm text-slate-800">
-              <span>${isExp ? '▼' : '▶'}</span>
-              <span>${escapeHtml(eqName)}</span>
-              <span class="text-xs font-normal px-2 py-0.5 rounded-full bg-white border border-slate-200 text-slate-600">${escapeHtml(cats)}</span>
-            </div>
-            <div class="flex items-center gap-3">
-              <span class="text-xs font-semibold text-slate-600">全${totalUnits}点 (貸出可 ${availUnits} / 修理 ${repairUnits})</span>
-              <div class="inline-flex items-center gap-1" onclick="event.stopPropagation()">
-                <button onclick="moveGroupOrder('${escapeJsAttr(eqName)}', -1)" class="px-2 py-1 rounded-lg bg-white border border-slate-300 hover:bg-blue-50 text-xs font-bold text-slate-700" title="上へ">▲</button>
-                <button onclick="moveGroupOrder('${escapeJsAttr(eqName)}', 1)" class="px-2 py-1 rounded-lg bg-white border border-slate-300 hover:bg-blue-50 text-xs font-bold text-slate-700" title="下へ">▼</button>
-              </div>
-            </div>
-          </div>`;
-
-        if (!isExp) continue;
-
-        const modelGroups = new Map();
-        for (const it of items) {
-          const m = (it.equipmentModel || '').trim();
-          if (!modelGroups.has(m)) modelGroups.set(m, []);
-          modelGroups.get(m).push(it);
-        }
-
-        for (const [modelVal, mItems] of modelGroups.entries()) {
-          const hasModel = modelVal !== '';
-          if (hasModel) {
-            const isModelExp = state.expandedModels.has(buildModelGroupKey(eqName, modelVal));
-            const mTotal = mItems.reduce((s, x) => s + x.totalQuantity, 0);
-            const mAvail = mItems.reduce((s, x) => s + x.availableQtyNow, 0);
-
-            html += `
-              <div onclick="toggleModelExpand('${escapeJsAttr(eqName)}', '${escapeJsAttr(modelVal)}')"
-                class="pl-7 pr-4 py-2 bg-slate-50 hover:bg-blue-50/60 border-b border-slate-200 flex items-center justify-between gap-2 cursor-pointer">
-                <div class="flex items-center gap-2 text-xs font-bold text-blue-700">
-                  <span>${isModelExp ? '▼' : '▶'}</span>
-                  <span>型番: ${escapeHtml(modelVal)}</span>
-                </div>
-                <span class="text-xs font-semibold text-slate-500">全${mTotal}点 (貸出可 ${mAvail})</span>
-              </div>`;
-
-            if (!isModelExp) continue;
-          }
-
-          const rowIndentClass = hasModel ? 'pl-12' : 'pl-7';
-
-          for (const eq of mItems) {
-            const eqKey = buildEquipmentKey(eq.equipmentId, eq.equipmentName, eq.equipmentModel);
-            let statusBadge = '';
-            if (eq.isBulk) {
-              if (eq.isUnderRepair) statusBadge = `<span class="text-xs font-bold text-slate-500">全数修理中 (0/${eq.totalQuantity})</span>`;
-              else if (eq.isOverdue) statusBadge = `<span class="text-xs font-bold text-red-700">延滞あり | 貸出可 ${eq.availableQtyNow} / 貸出中 ${eq.activeRentedQty} (総数 ${eq.totalQuantity})</span>`;
-              else if (eq.activeRentedQty > 0) statusBadge = `<span class="text-xs font-bold text-blue-700">貸出可 ${eq.availableQtyNow} / 貸出中 ${eq.activeRentedQty} / 修理 ${eq.repairQuantity} (総数 ${eq.totalQuantity})</span>`;
-              else statusBadge = `<span class="text-xs font-bold text-emerald-700">貸出可 ${eq.availableQtyNow} / 修理 ${eq.repairQuantity} (総数 ${eq.totalQuantity})</span>`;
-            } else {
-              if (eq.isUnderRepair) statusBadge = `<span class="text-xs font-bold text-slate-500">修理中 (貸出不可)</span>`;
-              else if (eq.isOverdue) statusBadge = `<span class="text-xs font-bold text-red-700">延滞中</span>`;
-              else if (eq.isRented) statusBadge = `<span class="text-xs font-bold text-blue-700">貸出中 (～${eq.currentDueDate ? formatShortDateTime(eq.currentDueDate) : ''})</span>`;
-              else if (eq.isScheduled) statusBadge = `<span class="text-xs font-bold text-amber-700">予約あり (${eq.nextScheduledRentDate ? formatShortDateTime(eq.nextScheduledRentDate) : ''}～)</span>`;
-              else statusBadge = `<span class="text-xs font-bold text-emerald-700">貸出可</span>`;
-            }
-
-            html += `
-              <div class="${rowIndentClass} pr-4 py-2.5 border-b border-slate-100 hover:bg-slate-50 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-                <div class="flex flex-wrap items-center gap-2">
-                  <span class="px-2 py-0.5 rounded-md bg-slate-100 border border-slate-200 text-xs font-bold text-slate-700">${escapeHtml(formatIdDisplay(eq.equipmentId))}</span>
-                  <span class="text-sm font-semibold text-slate-800">${escapeHtml(eq.equipmentName)}</span>
-                  ${eq.equipmentModel ? `<span class="text-xs text-slate-500">(${escapeHtml(eq.equipmentModel)})</span>` : ''}
-                </div>
-                <div class="flex items-center justify-between sm:justify-end gap-3">
-                  ${statusBadge}
-                  <div class="flex items-center gap-1.5">
-                    <button onclick="loadMasterToForm('${escapeJsAttr(eqKey)}')" class="px-2.5 py-1 rounded-lg bg-blue-50 hover:bg-blue-100 text-blue-700 text-xs font-bold transition">編集</button>
-                    <button onclick="deleteEquipmentMaster('${escapeJsAttr(eqKey)}')" class="px-2.5 py-1 rounded-lg bg-red-50 hover:bg-red-100 text-red-700 text-xs font-bold transition">削除</button>
-                  </div>
-                </div>
-              </div>`;
-          }
-        }
-      }
-
-      container.innerHTML = html;
+      document.body.removeChild(ta);
     }
 
-    // =========================================================================
-    // 9. モーダルダイアログ群（新規貸出・詳細編集・返却・期間削除・GAS設定）
-    // =========================================================================
-    function openModal(html, maxWidthClass = 'max-w-2xl') {
-      const backdrop = document.getElementById('modalBackdrop');
-      const content = document.getElementById('modalContent');
-      content.className = `bg-white rounded-2xl shadow-2xl border border-slate-200 w-full ${maxWidthClass} max-h-[92vh] flex flex-col overflow-hidden my-auto`;
-      content.innerHTML = html;
-      backdrop.classList.remove('hidden');
-      backdrop.classList.add('flex');
-    }
-
-    function closeModal() {
-      const backdrop = document.getElementById('modalBackdrop');
-      backdrop.classList.add('hidden');
-      backdrop.classList.remove('flex');
-      document.getElementById('modalContent').innerHTML = '';
-    }
-
-    document.getElementById('modalBackdrop').addEventListener('click', e => {
-      if (e.target.id === 'modalBackdrop') closeModal();
-    });
-
-    function openConfirmModal(title, message, okLabel, onConfirm) {
-      openModal(`
-        <div class="px-5 py-4 border-b border-slate-200 flex items-center justify-between">
-          <h3 class="text-base font-bold text-slate-800">${escapeHtml(title)}</h3>
-          <button onclick="closeModal()" class="text-slate-400 hover:text-slate-600 text-xl leading-none">&times;</button>
-        </div>
-        <div class="p-5 text-sm text-slate-700 leading-relaxed">${escapeHtml(message)}</div>
-        <div class="px-5 py-3.5 bg-slate-50 border-t border-slate-200 flex justify-end gap-2">
-          <button onclick="closeModal()" class="px-4 py-2 rounded-xl bg-white border border-slate-300 hover:bg-slate-100 text-slate-700 text-sm font-bold">キャンセル</button>
-          <button id="confirmModalOkBtn" class="px-4 py-2 rounded-xl bg-red-600 hover:bg-red-700 text-white text-sm font-bold">${escapeHtml(okLabel)}</button>
-        </div>
-      `, 'max-w-md');
-
-      document.getElementById('confirmModalOkBtn').onclick = async () => {
-        closeModal();
-        await onConfirm();
-      };
-    }
-
-    // --- GAS URL 設定モーダル ---
     function openGasSettingsModal() {
       const sampleScriptUrl = 'https://script.google.com/macros/s/AKfycb.../exec';
+      const errorBoxHtml = state.lastSyncError ? `
+        <div class="bg-red-50 border border-red-200 rounded-xl p-3.5 text-xs text-red-900 space-y-1.5">
+          <div class="font-bold text-red-700 flex items-center gap-1.5">
+            <span>⚠ 直近の同期エラー詳細</span>
+          </div>
+          <div class="leading-relaxed font-medium">${escapeHtml(state.lastSyncError)}</div>
+          ${state.lastRawResponse ? `
+            <details class="mt-1">
+              <summary class="cursor-pointer text-red-700 underline">受信した応答データ（先頭500文字）を見る</summary>
+              <pre class="mt-1.5 p-2 rounded-lg bg-white border border-red-200 text-[11px] overflow-x-auto whitespace-pre-wrap break-all">${escapeHtml(state.lastRawResponse)}</pre>
+            </details>` : ''}
+        </div>` : '';
+
       openModal(`
         <div class="px-5 py-4 border-b border-slate-200 flex items-center justify-between">
-          <h3 class="text-base font-bold text-slate-800">Google Apps Script (GAS) 連携設定</h3>
+          <h3 class="text-base font-bold text-slate-800">Google Apps Script (GAS) 連携設定・接続診断</h3>
           <button onclick="closeModal()" class="text-slate-400 hover:text-slate-600 text-xl leading-none">&times;</button>
         </div>
         <div class="p-5 space-y-4 overflow-y-auto text-sm">
-          <p class="text-slate-600 leading-relaxed">
-            Windows版アプリで使っている <strong>Google Apps Script のWebアプリURL</strong> を貼り付けて保存すると、同じGoogleスプレッドシートとリアルタイムで同期できます。
-          </p>
+          ${errorBoxHtml}
+
           <div>
-            <label class="block text-xs font-bold text-slate-700 mb-1.5">Webアプリ URL</label>
+            <label class="block text-xs font-bold text-slate-700 mb-1.5">Webアプリ URL (末尾が /exec のもの)</label>
             <input type="url" id="gasUrlInput" value="${escapeHtml(state.gasUrl)}" placeholder="${sampleScriptUrl}"
               class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" />
           </div>
-          <div class="bg-blue-50 border border-blue-200 rounded-xl p-3 text-xs text-blue-900 space-y-1">
-            <div class="font-bold">💡 共有リンクとしても使えます</div>
-            <div>URLの末尾に <code class="bg-white px-1 py-0.5 rounded border border-blue-200">?gas=あなたのGAS_URL</code> を付けてブックマークすると、他の端末でもURL入力なしで開けます。</div>
+
+          <div class="bg-amber-50 border border-amber-200 rounded-xl p-3.5 text-xs text-amber-950 space-y-1.5">
+            <div class="font-bold text-amber-800">🔍 同期エラーが出る場合のチェックリスト</div>
+            <ul class="list-disc pl-4 space-y-1 leading-relaxed">
+              <li>GASの「デプロイ」＞「新しいデプロイ」で、<strong>アクセスできるユーザー</strong>が「自分のみ」ではなく <strong>【全員】</strong> になっているか</li>
+              <li>GASコードを編集したあと、「新しいデプロイ」または「デプロイを管理」から<strong>新しいバージョン</strong>として更新したか</li>
+              <li>URLの末尾がテスト用の <code>/dev</code> ではなく、本番用の <code>/exec</code> になっているか</li>
+            </ul>
           </div>
+
+          <details class="border border-slate-200 rounded-xl bg-slate-50">
+            <summary class="px-3.5 py-2.5 text-xs font-bold text-slate-700 cursor-pointer select-none flex items-center justify-between">
+              <span>📄 GAS側スクリプト（Code.gs）の標準コードを表示・コピー</span>
+            </summary>
+            <div class="p-3 border-t border-slate-200 space-y-2">
+              <div class="flex items-center justify-between">
+                <span class="text-[11px] text-slate-600">新規作成または既存GASの書き換え用</span>
+                <button type="button" onclick="copyGasTemplateCode()"
+                  class="px-3 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-white text-xs font-bold">コードをコピー</button>
+              </div>
+              <pre class="p-2.5 rounded-lg bg-white border border-slate-200 text-[11px] max-h-48 overflow-auto font-mono leading-relaxed">${escapeHtml(GAS_TEMPLATE_CODE)}</pre>
+            </div>
+          </details>
         </div>
         <div class="px-5 py-3.5 bg-slate-50 border-t border-slate-200 flex flex-wrap justify-between gap-2">
           <button onclick="clearGasUrl()" class="px-3.5 py-2 rounded-xl bg-white border border-red-200 hover:bg-red-50 text-red-600 text-xs font-bold">URLを解除</button>
           <div class="flex gap-2">
             <button onclick="closeModal()" class="px-4 py-2 rounded-xl bg-white border border-slate-300 hover:bg-slate-100 text-slate-700 text-sm font-bold">キャンセル</button>
-            <button onclick="saveGasUrlFromModal()" class="px-5 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-sm font-bold">保存して同期</button>
+            <button onclick="saveGasUrlFromModal()" class="px-5 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-sm font-bold">保存して同期テスト</button>
           </div>
         </div>
-      `, 'max-w-lg');
+      `, 'max-w-xl');
     }
 
     async function saveGasUrlFromModal() {
-      const val = (document.getElementById('gasUrlInput').value || '').trim();
+      const val = sanitizeGasUrl(document.getElementById('gasUrlInput').value);
       if (!val || !/^https?:\/\//i.test(val)) {
         showToast('有効な http:// または https:// のURLを入力してください', 'error');
         return;
@@ -1834,11 +1839,16 @@
       localStorage.setItem(STORAGE_KEY_URL, val);
       closeModal();
       refreshAllViews();
-      await syncFromSheet(false);
+      const result = await syncFromSheet(false);
+      if (!result.ok) {
+        openGasSettingsModal();
+      }
     }
 
     function clearGasUrl() {
       state.gasUrl = '';
+      state.lastSyncError = null;
+      state.lastRawResponse = '';
       localStorage.removeItem(STORAGE_KEY_URL);
       setSyncStatus('unconfigured', 'GAS URL未設定');
       closeModal();
@@ -1846,7 +1856,7 @@
       showToast('GAS連携URLを解除しました', 'info');
     }
 
-    // --- 新規貸出 / 予約モーダル（ジャンル分け ＋ 機材名 → 型番（型番あり時のみ）階層ツリー） ---
+    // --- 新規貸出 / 予約モーダル（氏名入力のみ・ジャンル分け ＋ 機材名 → 型番 階層ツリー） ---
     let newRentalModalState = {
       selectedQuantities: new Map(), // key -> qty
       categoryFilter: 'すべて',
@@ -1901,7 +1911,7 @@
         </div>
 
         <div class="p-4 sm:p-5 overflow-y-auto space-y-4 flex-1">
-          <!-- 利用者・期間入力 -->
+          <!-- 利用者（氏名）・期間入力 -->
           <div class="bg-slate-50 rounded-xl border border-slate-200 p-3.5 grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div class="sm:col-span-2">
               <label class="block text-xs font-bold text-slate-600 mb-1">氏名 <span class="text-red-500">*</span></label>
@@ -2319,10 +2329,12 @@
     }
 
     // --- 利用者別 詳細モーダル ---
-    function openPersonDetailModal(studentName, isHistory) {
+    function openPersonDetailModal(studentId, studentName, isHistory) {
+      const targetSid = (studentId || '').trim().toUpperCase();
       const records = state.rentals
         .map(enrichRentalRecord)
         .filter(r => (isHistory ? !!r.retDt : !r.retDt) &&
+          (r.studentId || '').trim().toUpperCase() === targetSid &&
           r.studentName === studentName);
 
       if (records.length === 0) {
@@ -2338,11 +2350,11 @@
           : (r.isOverdue ? '<span class="text-xs font-bold text-red-600">延滞中</span>' : (r.isScheduled ? '<span class="text-xs font-bold text-amber-600">予約中</span>' : '<span class="text-xs font-bold text-blue-600">貸出中</span>'));
 
         const actionBtns = isHistory
-          ? `<button onclick="deleteRentalsBySyncIds(['${escapeJsAttr(r.syncId)}'], () => openPersonDetailModal('${escapeJsAttr(studentName)}', true))"
+          ? `<button onclick="deleteRentalsBySyncIds(['${escapeJsAttr(r.syncId)}'], () => openPersonDetailModal('${escapeJsAttr(studentId)}', '${escapeJsAttr(studentName)}', true))"
                class="px-2.5 py-1 rounded-lg bg-red-50 hover:bg-red-100 text-red-700 text-xs font-bold">削除</button>`
           : `<div class="flex items-center gap-1.5">
                <button onclick="openSingleRentalModal('${escapeJsAttr(r.syncId)}')" class="px-2.5 py-1 rounded-lg bg-blue-50 hover:bg-blue-100 text-blue-700 text-xs font-bold">編集</button>
-               <button onclick="openReturnConfirmModal(['${escapeJsAttr(r.syncId)}'], '${escapeJsAttr(r.equipmentName)}', () => openPersonDetailModal('${escapeJsAttr(studentName)}', false))"
+               <button onclick="openReturnConfirmModal(['${escapeJsAttr(r.syncId)}'], '${escapeJsAttr(r.equipmentName)}', () => openPersonDetailModal('${escapeJsAttr(studentId)}', '${escapeJsAttr(studentName)}', false))"
                  class="px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold">返却</button>
              </div>`;
 
@@ -2372,11 +2384,15 @@
             class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold">すべて返却</button>
         </div>`;
 
+      const personHeaderSubtitle = studentId
+        ? `学籍番号: ${escapeHtml(studentId)} ／ 氏名: ${escapeHtml(studentName)}（計 ${records.length}件）`
+        : `氏名: ${escapeHtml(studentName)}（計 ${records.length}件）`;
+
       openModal(`
         <div class="px-5 py-4 border-b border-slate-200 flex items-center justify-between">
           <div>
             <h3 class="text-base font-bold text-slate-800">${isHistory ? '返却履歴詳細' : '貸出・予約詳細'}</h3>
-            <p class="text-xs text-slate-500 mt-0.5">氏名: ${escapeHtml(studentName)}（計 ${records.length}件）</p>
+            <p class="text-xs text-slate-500 mt-0.5">${personHeaderSubtitle}</p>
           </div>
           <button onclick="closeModal()" class="text-slate-400 hover:text-slate-600 text-xl leading-none">&times;</button>
         </div>
@@ -2491,7 +2507,7 @@
 
       state.rentals[idx] = {
         ...target,
-        studentId: '',
+        studentId: target.studentId || '',
         studentName,
         quantity: newQty,
         rentDate: formatDateTimeStorage(rentDt),
