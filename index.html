@@ -13,7 +13,2737 @@
     tailwind.config = {
       theme: {
         extend: {
+          fontFamily: {<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>機材貸出管理システム | Equipment Rental Manager</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+JP:wght@400;500;700&display=swap" rel="stylesheet" />
+  <script>
+    // Tailwind CSS カスタムテーマ設定
+    tailwind.config = {
+      theme: {
+        extend: {
           fontFamily: {
+            sans: ['"Inter"', '"Noto Sans JP"', 'sans-serif'],
+          },
+          colors: {
+            brand: {
+              header: '#1e293b',
+              bg: '#f4f6f9',
+              primary: '#2563eb',
+              primaryHover: '#1d4ed8',
+              primarySoft: '#dbeafe',
+            }
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    body {
+      background-color: #f4f6f9;
+      color: #1e293b;
+      font-family: "Inter", "Noto Sans JP", sans-serif;
+      -webkit-tap-highlight-color: transparent;
+    }
+    /* カスタムスクロールバー */
+    ::-webkit-scrollbar {
+      width: 8px;
+      height: 8px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #f1f5f9;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #cbd5e1;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #94a3b8;
+    }
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- ==================== ヘッダー & KPIバー ==================== -->
+  <header class="bg-slate-800 text-white shadow-md sticky top-0 z-30">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-3 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
+      <!-- タイトル・同期ステータス -->
+      <div class="flex items-center justify-between">
+        <div>
+          <div class="flex items-center gap-2.5">
+            <div class="w-9 h-9 rounded-xl bg-blue-600 flex items-center justify-center shadow-inner shrink-0">
+              <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z" />
+                <path stroke-linecap="round" stroke-linejoin="round" d="M15 13a3 3 0 11-6 0 3 3 0 016 0z" />
+              </svg>
+            </div>
+            <div>
+              <h1 class="text-base sm:text-lg font-bold tracking-tight leading-tight">機材貸出管理システム</h1>
+              <p id="syncStatusText" onclick="openSyncDiagnosticModal()" title="クリックして同期状態・エラー詳細を確認"
+                class="text-xs text-slate-300 flex items-center gap-1.5 mt-0.5 cursor-pointer hover:text-white hover:underline">
+                <span id="syncDot" class="inline-block w-2 h-2 rounded-full bg-amber-400"></span>
+                <span>GAS URL未設定</span>
+              </p>
+            </div>
+          </div>
+        </div>
+
+        <!-- モバイル用同期・設定ボタン -->
+        <div class="flex items-center gap-2 lg:hidden">
+          <button onclick="syncFromSheet(false)" id="btnHeaderSyncMobile" class="p-2.5 rounded-xl bg-slate-700 hover:bg-slate-600 text-slate-100 transition" title="今すぐ同期">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+            </svg>
+          </button>
+          <button onclick="openGasSettingsModal()" class="p-2.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white transition" title="GAS連携設定">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
+              <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+            </svg>
+          </button>
+        </div>
+      </div>
+
+      <!-- KPIバッジ & PC用同期操作 -->
+      <div class="flex flex-wrap items-center justify-between lg:justify-end gap-2 sm:gap-3">
+        <div class="grid grid-cols-3 gap-2 flex-1 sm:flex-initial">
+          <div class="bg-slate-700/80 rounded-xl px-3 py-1.5 border-l-4 border-blue-500 min-w-[92px]">
+            <div class="text-[11px] text-slate-300">貸出中</div>
+            <div id="kpiRented" class="text-sm sm:text-base font-bold text-white">0 点</div>
+          </div>
+          <div class="bg-slate-700/80 rounded-xl px-3 py-1.5 border-l-4 border-amber-500 min-w-[92px]">
+            <div class="text-[11px] text-slate-300">予約中</div>
+            <div id="kpiScheduled" class="text-sm sm:text-base font-bold text-amber-200">0 点</div>
+          </div>
+          <div class="bg-slate-700/80 rounded-xl px-3 py-1.5 border-l-4 border-red-500 min-w-[92px]">
+            <div class="text-[11px] text-slate-300">延滞中</div>
+            <div id="kpiOverdue" class="text-sm sm:text-base font-bold text-white">0 件</div>
+          </div>
+        </div>
+
+        <div class="hidden lg:flex items-center gap-2 ml-2">
+          <button onclick="syncFromSheet(false)" id="btnHeaderSyncDesktop" class="px-3.5 py-2 rounded-xl bg-slate-700 hover:bg-slate-600 text-sm font-semibold text-white flex items-center gap-1.5 transition">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+            </svg>
+            <span>シート同期</span>
+          </button>
+          <button onclick="openGasSettingsModal()" class="px-3.5 py-2 rounded-xl bg-blue-600 hover:bg-blue-500 text-sm font-semibold text-white flex items-center gap-1.5 transition">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M13.828 10.172a4 4 0 00-5.656 0l-4 4a4 4 0 105.656 5.656l1.102-1.101m-.758-4.899a4 4 0 005.656 0l4-4a4 4 0 00-5.656-5.656l-1.1 1.1" />
+            </svg>
+            <span>GAS URL設定</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- ==================== 未接続バナー ==================== -->
+  <div id="unconfiguredBanner" class="bg-amber-50 border-b border-amber-200 px-4 py-2.5 text-sm text-amber-900">
+    <div class="max-w-7xl mx-auto flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+      <div class="flex items-center gap-2">
+        <span class="font-bold text-amber-700">⚠ Googleスプレッドシート未連携：</span>
+        <span>右上の「GAS URL設定」からWebアプリURLを登録すると、スプレッドシートと自動同期できます。</span>
+      </div>
+      <div class="flex items-center gap-2 shrink-0">
+        <button onclick="loadDemoData()" class="px-3 py-1.5 rounded-lg bg-white border border-amber-300 hover:bg-amber-100 text-xs font-semibold text-amber-800 transition">
+          サンプルデータで試す
+        </button>
+        <button onclick="openGasSettingsModal()" class="px-3 py-1.5 rounded-lg bg-amber-600 hover:bg-amber-700 text-xs font-semibold text-white transition">
+          URLを設定する
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== メインコンテンツ ==================== -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-4 flex flex-col gap-4">
+
+    <!-- タブナビゲーション -->
+    <nav class="bg-white rounded-2xl shadow-sm border border-slate-200 p-1.5 grid grid-cols-4 gap-1">
+      <button onclick="switchTab('active')" id="tabBtn-active" class="tab-btn py-2.5 px-2 rounded-xl text-xs sm:text-sm font-bold transition bg-blue-600 text-white shadow-sm">
+        貸出中・予約
+      </button>
+      <button onclick="switchTab('calendar')" id="tabBtn-calendar" class="tab-btn py-2.5 px-2 rounded-xl text-xs sm:text-sm font-bold transition text-slate-600 hover:bg-slate-100">
+        カレンダー
+      </button>
+      <button onclick="switchTab('history')" id="tabBtn-history" class="tab-btn py-2.5 px-2 rounded-xl text-xs sm:text-sm font-bold transition text-slate-600 hover:bg-slate-100">
+        返却履歴
+      </button>
+      <button onclick="switchTab('master')" id="tabBtn-master" class="tab-btn py-2.5 px-2 rounded-xl text-xs sm:text-sm font-bold transition text-slate-600 hover:bg-slate-100">
+        機材マスタ
+      </button>
+    </nav>
+
+    <!-- ==================== タブ1: 貸出中・予約 ==================== -->
+    <section id="view-active" class="tab-view flex flex-col gap-3">
+      <!-- ツールバー -->
+      <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-3 sm:p-4 flex flex-col md:flex-row md:items-center justify-between gap-3">
+        <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 flex-1">
+          <div class="relative flex-1 max-w-md">
+            <input type="text" id="activeSearch" oninput="renderActiveView()" placeholder="氏名・機材名・型番・IDで検索..."
+              class="w-full pl-9 pr-3 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500" />
+            <svg class="w-4 h-4 text-slate-400 absolute left-3 top-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+            </svg>
+          </div>
+          <button onclick="openNewRentalModal()" class="px-4 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-sm font-bold shadow-sm flex items-center justify-center gap-1.5 transition shrink-0">
+            <span class="text-base leading-none">＋</span>
+            <span>新規貸出 / 予約</span>
+          </button>
+        </div>
+        <div class="text-xs text-slate-500">
+          ※利用者カードまたは行をタップすると詳細・返却・機材追加ができます
+        </div>
+      </div>
+
+      <!-- カテゴリフィルターバー -->
+      <div id="activeCategoryBar" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar py-0.5"></div>
+
+      <!-- 一覧表示コンテナ -->
+      <div id="activeListContainer" class="flex flex-col gap-2.5"></div>
+    </section>
+
+    <!-- ==================== タブ2: カレンダー（ガントチャート） ==================== -->
+    <section id="view-calendar" class="tab-view hidden flex-col gap-3">
+      <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-3 sm:p-4 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+        <div class="flex flex-wrap items-center gap-2">
+          <div class="inline-flex items-center rounded-xl border border-slate-200 bg-slate-50 p-1">
+            <button onclick="changeCalendarMonth(-1)" class="px-3 py-1.5 rounded-lg hover:bg-white text-xs sm:text-sm font-bold text-slate-700 transition">◀ 前月</button>
+            <span id="calendarMonthLabel" class="px-3 py-1.5 text-sm sm:text-base font-bold text-slate-800 min-w-[116px] text-center">2026年 12月</span>
+            <button onclick="changeCalendarMonth(1)" class="px-3 py-1.5 rounded-lg hover:bg-white text-xs sm:text-sm font-bold text-slate-700 transition">次月 ▶</button>
+          </div>
+          <button onclick="resetCalendarToToday()" class="px-3.5 py-2 rounded-xl bg-blue-50 hover:bg-blue-100 text-blue-700 text-xs sm:text-sm font-bold transition">今月</button>
+          <input type="text" id="calendarSearch" oninput="renderCalendarView()" placeholder="機材名・型番・利用者で検索..."
+            class="flex-1 min-w-[190px] px-3 py-2 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" />
+        </div>
+
+        <!-- 凡例 -->
+        <div class="flex flex-wrap items-center gap-3 text-xs text-slate-600">
+          <span class="inline-flex items-center gap-1.5"><span class="w-3 h-3 rounded-sm bg-blue-600"></span>貸出中</span>
+          <span class="inline-flex items-center gap-1.5"><span class="w-3 h-3 rounded-sm bg-amber-500"></span>予約中</span>
+          <span class="inline-flex items-center gap-1.5"><span class="w-3 h-3 rounded-sm bg-red-600"></span>延滞中</span>
+          <span class="inline-flex items-center gap-1.5"><span class="w-3 h-3 rounded-sm bg-emerald-500"></span>返却済</span>
+          <span class="inline-flex items-center gap-1.5"><span class="w-3 h-3 rounded-sm bg-slate-400"></span>修理中</span>
+        </div>
+      </div>
+
+      <div id="calendarCategoryBar" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar py-0.5"></div>
+
+      <!-- ガントチャート本体 -->
+      <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+        <div class="overflow-x-auto" id="ganttScrollWrapper">
+          <div id="ganttContainer" class="min-w-[900px]"></div>
+        </div>
+        <div class="bg-slate-50 border-t border-slate-200 px-4 py-2 text-xs text-slate-500">
+          グループ行をクリックで展開・折りたたみ ／ 空きマスをクリックでその日の新規貸出・予約 ／ 帯をクリックで詳細確認
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== タブ3: 返却履歴 ==================== -->
+    <section id="view-history" class="tab-view hidden flex-col gap-3">
+      <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-3 sm:p-4 flex flex-col md:flex-row md:items-center justify-between gap-3">
+        <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 flex-1">
+          <div class="relative flex-1 max-w-md">
+            <input type="text" id="historySearch" oninput="renderHistoryView()" placeholder="氏名・機材名・型番・IDで検索..."
+              class="w-full pl-9 pr-3 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" />
+            <svg class="w-4 h-4 text-slate-400 absolute left-3 top-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+            </svg>
+          </div>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+          <button onclick="exportHistoryCsv()" class="px-3.5 py-2 rounded-xl bg-white border border-slate-300 hover:bg-slate-50 text-slate-700 text-xs sm:text-sm font-bold transition">
+            CSV出力
+          </button>
+          <button onclick="openPeriodDeleteModal()" class="px-3.5 py-2 rounded-xl bg-red-600 hover:bg-red-700 text-white text-xs sm:text-sm font-bold transition">
+            期間指定削除
+          </button>
+        </div>
+      </div>
+
+      <div id="historyCategoryBar" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar py-0.5"></div>
+      <div id="historyListContainer" class="flex flex-col gap-2.5"></div>
+    </section>
+
+    <!-- ==================== タブ4: 機材マスタ ==================== -->
+    <section id="view-master" class="tab-view hidden flex-col gap-3">
+      <!-- 登録・編集フォームカード -->
+      <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-3">
+          <h2 class="text-sm font-bold text-slate-800">
+            機材マスタ 新規登録 / 編集
+            <span class="text-xs font-normal text-slate-500 ml-1">（※管理番号を空欄にすると「数量管理」になります）</span>
+          </h2>
+          <div class="flex items-center gap-2">
+            <button onclick="syncFromSheet(false)" class="px-3 py-1.5 rounded-xl bg-blue-50 hover:bg-blue-100 text-blue-700 text-xs font-bold transition">
+              シートから再読込
+            </button>
+            <button onclick="pushEquipmentsToSheet(false)" class="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition">
+              マスタ全件をシート送信
+            </button>
+          </div>
+        </div>
+
+        <form id="masterForm" onsubmit="handleMasterSave(event)" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-3 items-end">
+          <div class="lg:col-span-3">
+            <label class="block text-xs font-bold text-slate-600 mb-1">機材名 <span class="text-red-500">*</span></label>
+            <input type="text" id="masterName" required placeholder="例: Sony FX3 / HDMIケーブル"
+              class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" />
+          </div>
+          <div class="lg:col-span-2">
+            <label class="block text-xs font-bold text-slate-600 mb-1">型番（任意）</label>
+            <input type="text" id="masterModel" placeholder="例: ILME-FX3 / 3m"
+              class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" />
+          </div>
+          <div class="lg:col-span-2">
+            <label class="block text-xs font-bold text-slate-600 mb-1">管理番号 (空欄=数量管理)</label>
+            <input type="text" id="masterId" oninput="onMasterIdInput()" placeholder="例: CAM-001"
+              class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" />
+          </div>
+          <div class="lg:col-span-2">
+            <label class="block text-xs font-bold text-slate-600 mb-1">カテゴリ（ジャンル）</label>
+            <input type="text" id="masterCategory" list="categorySuggestions" placeholder="例: カメラ"
+              class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" />
+            <datalist id="categorySuggestions"></datalist>
+          </div>
+
+          <!-- 数量管理フィールド -->
+          <div id="masterBulkQtyBox" class="lg:col-span-3 grid grid-cols-2 gap-2">
+            <div>
+              <label class="block text-xs font-bold text-slate-600 mb-1">総在庫数</label>
+              <input type="number" id="masterTotalQty" min="1" max="9999" value="1"
+                class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" />
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-slate-600 mb-1">修理中数</label>
+              <input type="number" id="masterRepairQty" min="0" max="9999" value="0"
+                class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" />
+            </div>
+          </div>
+
+          <!-- 個体管理フィールド -->
+          <div id="masterSingleRepairBox" class="hidden lg:col-span-3 flex items-center h-[38px]">
+            <label class="inline-flex items-center gap-2 cursor-pointer select-none">
+              <input type="checkbox" id="masterUnderRepair" class="w-4 h-4 rounded text-red-600 focus:ring-red-500" />
+              <span class="text-sm font-bold text-red-700">修理中 (貸出不可)</span>
+            </label>
+          </div>
+
+          <div class="sm:col-span-2 lg:col-span-12 flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-100">
+            <div id="masterEditIndicator" class="text-xs font-semibold text-blue-600">新規登録モード</div>
+            <div class="flex items-center gap-2">
+              <button type="button" onclick="clearMasterForm()" class="px-4 py-2 rounded-xl bg-white border border-slate-300 hover:bg-slate-50 text-slate-700 text-xs sm:text-sm font-bold transition">
+                クリア
+              </button>
+              <button type="submit" class="px-5 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs sm:text-sm font-bold shadow-sm transition">
+                登録 / 更新
+              </button>
+            </div>
+          </div>
+        </form>
+      </div>
+
+      <!-- 検索・並び順ツールバー -->
+      <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+        <input type="text" id="masterSearch" oninput="renderMasterView()" placeholder="機材名・型番・管理番号で検索..."
+          class="w-full sm:max-w-xs px-3 py-2 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" />
+        <div class="flex items-center gap-2">
+          <button onclick="resetMasterSortOrders()" class="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition">
+            並び順リセット
+          </button>
+        </div>
+      </div>
+
+      <div id="masterCategoryBar" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar py-0.5"></div>
+      <div id="masterListContainer" class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden"></div>
+    </section>
+
+  </main>
+
+  <!-- ==================== モーダル共通コンテナ ==================== -->
+  <div id="modalBackdrop" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-40 hidden items-center justify-center p-3 sm:p-5 overflow-y-auto">
+    <div id="modalContent" class="bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-2xl max-h-[92vh] flex flex-col overflow-hidden my-auto"></div>
+  </div>
+
+  <!-- ==================== トースト通知コンテナ ==================== -->
+  <div id="toastContainer" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
+
+  <script>
+    // =========================================================================
+    // 1. 定数・状態管理
+    // =========================================================================
+    const STORAGE_KEY_URL = 'equipment_manager_gas_url_v1';
+    const STORAGE_KEY_CACHE = 'equipment_manager_cache_v1';
+    const BULK_ID_LABEL = '(数量管理)';
+
+    const state = {
+      gasUrl: '',
+      activeTab: 'active',
+      equipments: [], // { equipmentId, equipmentName, equipmentModel, category, isUnderRepair, totalQuantity, repairQuantity, groupSortOrder, modelSortOrder, itemSortOrder }
+      rentals: [],    // { syncId, equipmentId, equipmentName, equipmentModel, quantity, studentId, studentName, rentDate, dueDate, returnDate }
+      categories: [],
+      filters: {
+        activeCategory: 'すべて',
+        calendarCategory: 'すべて',
+        historyCategory: 'すべて',
+        masterCategory: 'すべて',
+      },
+      expandedGroups: new Set(),
+      expandedModels: new Set(),
+      calendarMonth: new Date(new Date().getFullYear(), new Date().getMonth(), 1),
+      editingMasterTarget: null,
+      isSyncing: false,
+      lastSyncAt: null,
+      lastSyncError: null,
+      lastRawResponse: '',
+    };
+
+    // =========================================================================
+    // 2. 日時・文字列・自然順ソートユーティリティ
+    // =========================================================================
+    function getNowMinute() {
+      const d = new Date();
+      d.setSeconds(0, 0);
+      return d;
+    }
+
+    function truncateToMinute(date) {
+      const d = new Date(date.getTime());
+      d.setSeconds(0, 0);
+      return d;
+    }
+
+    function formatDateTimeStorage(date) {
+      if (!(date instanceof Date) || isNaN(date.getTime())) return '';
+      const y = date.getFullYear();
+      const m = String(date.getMonth() + 1).padStart(2, '0');
+      const d = String(date.getDate()).padStart(2, '0');
+      const hh = String(date.getHours()).padStart(2, '0');
+      const mm = String(date.getMinutes()).padStart(2, '0');
+      return `${y}-${m}-${d} ${hh}:${mm}`;
+    }
+
+    function formatDateTimeDisplay(date) {
+      if (!(date instanceof Date) || isNaN(date.getTime())) return '-';
+      const y = date.getFullYear();
+      const m = String(date.getMonth() + 1).padStart(2, '0');
+      const d = String(date.getDate()).padStart(2, '0');
+      const hh = String(date.getHours()).padStart(2, '0');
+      const mm = String(date.getMinutes()).padStart(2, '0');
+      return `${y}/${m}/${d} ${hh}:${mm}`;
+    }
+
+    function formatShortDateTime(date) {
+      if (!(date instanceof Date) || isNaN(date.getTime())) return '-';
+      const m = String(date.getMonth() + 1).padStart(2, '0');
+      const d = String(date.getDate()).padStart(2, '0');
+      const hh = String(date.getHours()).padStart(2, '0');
+      const mm = String(date.getMinutes()).padStart(2, '0');
+      return `${m}/${d} ${hh}:${mm}`;
+    }
+
+    function toDateInputString(date) {
+      const y = date.getFullYear();
+      const m = String(date.getMonth() + 1).padStart(2, '0');
+      const d = String(date.getDate()).padStart(2, '0');
+      return `${y}-${m}-${d}`;
+    }
+
+    function toTimeInputString(date) {
+      const hh = String(date.getHours()).padStart(2, '0');
+      const mm = String(date.getMinutes()).padStart(2, '0');
+      return `${hh}:${mm}`;
+    }
+
+    function combineDateAndTimeInputs(dateStr, timeStr) {
+      if (!dateStr || !/^\d{4}-\d{2}-\d{2}$/.test(dateStr)) return null;
+      const [y, m, d] = dateStr.split('-').map(Number);
+      const [hh, mm] = (timeStr || '00:00').split(':').map(Number);
+      const dt = new Date(y, m - 1, d, hh || 0, mm || 0, 0, 0);
+      return isNaN(dt.getTime()) ? null : dt;
+    }
+
+    function parseDateTime(str, fallback = null) {
+      if (!str) return fallback;
+      if (str instanceof Date) return isNaN(str.getTime()) ? fallback : truncateToMinute(str);
+      const s = String(str).trim();
+      if (!s) return fallback;
+
+      const m = s.match(/^(\d{4})[-/](\d{1,2})[-/](\d{1,2})(?:[T\s](\d{1,2}):(\d{1,2})(?::(\d{1,2}))?)?$/);
+      if (m) {
+        const dt = new Date(
+          Number(m[1]),
+          Number(m[2]) - 1,
+          Number(m[3]),
+          m[4] !== undefined ? Number(m[4]) : 0,
+          m[5] !== undefined ? Number(m[5]) : 0,
+          0,
+          0
+        );
+        return isNaN(dt.getTime()) ? fallback : dt;
+      }
+
+      const parsed = new Date(s);
+      return isNaN(parsed.getTime()) ? fallback : truncateToMinute(parsed);
+    }
+
+    function escapeHtml(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function escapeJsAttr(str) {
+      const jsEscaped = String(str ?? '')
+        .replace(/\\/g, '\\\\')
+        .replace(/'/g, "\\'")
+        .replace(/"/g, '\\"')
+        .replace(/\r/g, '\\r')
+        .replace(/\n/g, '\\n')
+        .replace(/\u001F/g, '\\u001F');
+      return escapeHtml(jsEscaped);
+    }
+
+    function generateSyncId() {
+      if (window.crypto && crypto.randomUUID) {
+        return crypto.randomUUID().replace(/-/g, '');
+      }
+      let hex = '';
+      for (let i = 0; i < 32; i++) hex += Math.floor(Math.random() * 16).toString(16);
+      return hex;
+    }
+
+    const collator = new Intl.Collator('ja', { numeric: true, sensitivity: 'base' });
+    function naturalCompare(a, b) {
+      const normA = String(a ?? '').replace(/[０-９]/g, ch => String.fromCharCode(ch.charCodeAt(0) - 0xFEE0));
+      const normB = String(b ?? '').replace(/[０-９]/g, ch => String.fromCharCode(ch.charCodeAt(0) - 0xFEE0));
+      return collator.compare(normA, normB);
+    }
+
+    function compareEquipmentItems(a, b) {
+      if (a.groupSortOrder !== b.groupSortOrder) return a.groupSortOrder - b.groupSortOrder;
+      let cmp = naturalCompare(a.equipmentName, b.equipmentName);
+      if (cmp !== 0) return cmp;
+      if (a.modelSortOrder !== b.modelSortOrder) return a.modelSortOrder - b.modelSortOrder;
+      cmp = naturalCompare(a.equipmentModel, b.equipmentModel);
+      if (cmp !== 0) return cmp;
+      if (a.itemSortOrder !== b.itemSortOrder) return a.itemSortOrder - b.itemSortOrder;
+      cmp = naturalCompare(a.equipmentId, b.equipmentId);
+      if (cmp !== 0) return cmp;
+      return naturalCompare(a.category, b.category);
+    }
+
+    function buildEquipmentKey(id, name, model = '') {
+      return `${(id ?? '').trim()}\u001F${(name ?? '').trim()}\u001F${(model ?? '').trim()}`;
+    }
+
+    function buildModelGroupKey(name, model = '') {
+      return `${(name ?? '').trim()}\u001F${(model ?? '').trim()}`;
+    }
+
+    function formatIdDisplay(id) {
+      const t = (id ?? '').trim();
+      return t ? t : BULK_ID_LABEL;
+    }
+
+    function isRangeOverlapping(startA, endA, startB, endB) {
+      return startA < endB && endA > startB;
+    }
+
+    function getMaxOverlappingQuantity(rentals, startDt, endDt, excludeSyncId = null) {
+      const events = [];
+      for (const r of rentals) {
+        if (r.returnDate) continue;
+        if (excludeSyncId && r.syncId === excludeSyncId) continue;
+        const rStart = parseDateTime(r.rentDate);
+        const rEnd = parseDateTime(r.dueDate);
+        if (!rStart || !rEnd || !isRangeOverlapping(startDt, endDt, rStart, rEnd)) continue;
+
+        const clampedStart = rStart < startDt ? startDt : rStart;
+        const clampedEnd = rEnd > endDt ? endDt : rEnd;
+        if (clampedEnd <= clampedStart) continue;
+
+        const qty = Math.max(1, Number(r.quantity) || 1);
+        events.push({ time: clampedStart.getTime(), delta: +qty });
+        events.push({ time: clampedEnd.getTime(), delta: -qty });
+      }
+      if (events.length === 0) return 0;
+      events.sort((a, b) => (a.time !== b.time ? a.time - b.time : a.delta - b.delta));
+
+      let cur = 0;
+      let max = 0;
+      for (const ev of events) {
+        cur += ev.delta;
+        if (cur > max) max = cur;
+      }
+      return max;
+    }
+
+    function canRentOrReserveQuantity(eq, requestedQty, startDt, endDt, excludeSyncId = null) {
+      if (!eq || requestedQty <= 0 || !startDt || !endDt) return false;
+      const isBulk = !(eq.equipmentId ?? '').trim();
+      const matching = state.rentals.filter(r =>
+        !r.returnDate &&
+        (!excludeSyncId || r.syncId !== excludeSyncId) &&
+        (r.equipmentId ?? '').trim() === (eq.equipmentId ?? '').trim() &&
+        (r.equipmentName ?? '').trim() === (eq.equipmentName ?? '').trim() &&
+        (r.equipmentModel ?? '').trim() === (eq.equipmentModel ?? '').trim()
+      );
+
+      if (isBulk) {
+        const usableTotal = Math.max(0, eq.totalQuantity - eq.repairQuantity);
+        const maxUsed = getMaxOverlappingQuantity(matching, startDt, endDt, excludeSyncId);
+        return (maxUsed + requestedQty) <= usableTotal;
+      } else {
+        if (eq.isUnderRepair || requestedQty > 1) return false;
+        return !matching.some(r => {
+          const rs = parseDateTime(r.rentDate);
+          const rd = parseDateTime(r.dueDate);
+          return rs && rd && isRangeOverlapping(startDt, endDt, rs, rd);
+        });
+      }
+    }
+
+    // =========================================================================
+    // 3. Google Apps Script (GAS) 双方向同期
+    // =========================================================================
+    function sanitizeGasUrl(rawUrl) {
+      let url = String(rawUrl || '').trim();
+      // マルチログイン環境の /macros/u/0/s/ などを標準の /macros/s/ に自動補正
+      url = url.replace(/\/macros\/u\/\d+\/s\//i, '/macros/s/');
+      return url;
+    }
+
+    function formatSyncErrorMessage(err) {
+      const msg = String(err?.message || err || '不明なエラー');
+      if (/Failed to fetch|NetworkError|Load failed/i.test(msg)) {
+        return '通信がブロックされました (Failed to fetch)。GASのデプロイ設定で「アクセスできるユーザー」が【全員】になっているか、URLが正しいか確認してください。';
+      }
+      return msg;
+    }
+
+    function setSyncStatus(statusType, text) {
+      const dot = document.getElementById('syncDot');
+      const label = document.getElementById('syncStatusText').querySelector('span:last-child');
+      label.textContent = statusType === 'error' ? `${text}（クリックで詳細）` : text;
+      dot.className = 'inline-block w-2 h-2 rounded-full ' + (
+        statusType === 'ok' ? 'bg-emerald-400' :
+        statusType === 'syncing' ? 'bg-blue-400 animate-ping' :
+        statusType === 'error' ? 'bg-red-400' : 'bg-amber-400'
+      );
+    }
+
+    function saveLocalCache() {
+      try {
+        localStorage.setItem(STORAGE_KEY_CACHE, JSON.stringify({
+// ... existing code ... -->
+    async function syncFromSheet(silent = false) {
+      if (!state.gasUrl) {
+        if (!silent) openGasSettingsModal();
+        return { ok: false, error: 'GAS URLが設定されていません' };
+      }
+      if (state.isSyncing) return { ok: false, error: 'すでに同期処理を実行中です' };
+      state.isSyncing = true;
+      setSyncStatus('syncing', 'スプレッドシートと同期中...');
+
+      try {
+        const res = await fetch(state.gasUrl, {
+          method: 'GET',
+          redirect: 'follow',
+          cache: 'no-store',
+        });
+        if (!res.ok) throw new Error(`HTTPエラー (${res.status})`);
+        const text = await res.text();
+        state.lastRawResponse = text.slice(0, 500);
+
+        const trimmed = text.trim();
+        if (!trimmed.startsWith('{') && !trimmed.startsWith('[')) {
+          if (/accounts\.google\.com|ServiceLogin/i.test(trimmed)) {
+            throw new Error('Googleログイン画面が返されました。GASのデプロイ設定で「アクセスできるユーザー」を【全員】に変更してください。');
+          }
+          throw new Error('JSON以外の応答が返されました。GASのWebアプリURLとデプロイ設定を確認してください。');
+        }
+
+        const parsed = JSON.parse(trimmed);
+        const data = Array.isArray(parsed) ? { items: parsed } : (parsed.data && typeof parsed.data === 'object' ? parsed.data : parsed);
+
+        if (data.ok === false || data.success === false || data.status === 'error') {
+          throw new Error(data.error || data.message || 'GAS側でエラーが発生しました');
+        }
+
+        const rawItems = Array.isArray(data.items) ? data.items
+          : Array.isArray(data.equipments) ? data.equipments
+          : Array.isArray(data.master) ? data.master : null;
+
+        if (rawItems) {
+          const seen = new Set();
+          const list = [];
+          for (const raw of rawItems) {
+            const item = normalizeEquipmentFromGas(raw);
+            if (!item.equipmentName) continue;
+            const k = buildEquipmentKey(item.equipmentId, item.equipmentName, item.equipmentModel);
+            if (!seen.has(k)) {
+              seen.add(k);
+              list.push(item);
+            }
+          }
+          list.sort(compareEquipmentItems);
+          state.equipments = list;
+        }
+
+        const rawRentals = Array.isArray(data.rentals) ? data.rentals
+          : Array.isArray(data.records) ? data.records
+          : Array.isArray(data.history) ? data.history : null;
+
+        if (rawRentals) {
+          state.rentals = rawRentals
+            .map(normalizeRentalFromGas)
+            .filter(r => r.equipmentName);
+        }
+
+        state.lastSyncAt = new Date().toISOString();
+        state.lastSyncError = null;
+        saveLocalCache();
+        refreshAllViews();
+
+        const nowStr = new Date().toLocaleTimeString('ja-JP', { hour: '2-digit', minute: '2-digit' });
+        setSyncStatus('ok', `同期済 (${nowStr})`);
+        if (!silent) {
+          showToast(`同期完了：機材 ${state.equipments.length}件 / 履歴 ${state.rentals.length}件`, 'success');
+        }
+        return { ok: true };
+      } catch (err) {
+        console.error(err);
+        const friendlyMsg = formatSyncErrorMessage(err);
+        state.lastSyncError = friendlyMsg;
+        setSyncStatus('error', '同期エラー');
+        if (!silent) {
+          showToast(`同期失敗: ${friendlyMsg}`, 'error');
+        }
+        return { ok: false, error: friendlyMsg };
+      } finally {
+        state.isSyncing = false;
+      }
+    }
+
+    async function postToGas(payloadObj) {
+      if (!state.gasUrl) return;
+      setSyncStatus('syncing', 'シートへ送信中...');
+      try {
+        const res = await fetch(state.gasUrl, {
+          method: 'POST',
+          redirect: 'follow',
+          cache: 'no-store',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify(payloadObj),
+        });
+        if (!res.ok) throw new Error(`HTTPエラー (${res.status})`);
+        const text = await res.text();
+        state.lastRawResponse = text.slice(0, 500);
+        if (text.trim().startsWith('{')) {
+          const data = JSON.parse(text);
+          if (data.ok === false || data.success === false) {
+            throw new Error(data.error || data.message || 'GAS送信エラー');
+          }
+        }
+        state.lastSyncError = null;
+        const nowStr = new Date().toLocaleTimeString('ja-JP', { hour: '2-digit', minute: '2-digit' });
+        setSyncStatus('ok', `送信完了 (${nowStr})`);
+      } catch (err) {
+        console.error(err);
+        const friendlyMsg = formatSyncErrorMessage(err);
+        state.lastSyncError = friendlyMsg;
+        setSyncStatus('error', 'シート送信失敗');
+        showToast(`スプレッドシートへの反映に失敗: ${friendlyMsg}`, 'error');
+      }
+    }
+
+    async function postToGas(payloadObj) {
+      if (!state.gasUrl) return;
+      setSyncStatus('syncing', 'シートへ送信中...');
+      try {
+        const res = await fetch(state.gasUrl, {
+          method: 'POST',
+          redirect: 'follow',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify(payloadObj),
+        });
+        if (!res.ok) throw new Error(`HTTPエラー (${res.status})`);
+        const text = await res.text();
+        if (text.trim().startsWith('{')) {
+          const data = JSON.parse(text);
+          if (data.ok === false) throw new Error(data.error || 'GAS送信エラー');
+        }
+        const nowStr = new Date().toLocaleTimeString('ja-JP', { hour: '2-digit', minute: '2-digit' });
+        setSyncStatus('ok', `送信完了 (${nowStr})`);
+      } catch (err) {
+        console.error(err);
+        setSyncStatus('error', 'シート送信失敗');
+        showToast(`スプレッドシートへの反映に失敗しました: ${err.message}`, 'error');
+      }
+    }
+
+    async function pushEquipmentsToSheet(silent = false) {
+      if (!state.gasUrl) {
+        if (!silent) openGasSettingsModal();
+        return;
+      }
+      await postToGas({
+        action: 'pushEquipments',
+        items: state.equipments.map(e => ({
+          equipmentId: e.equipmentId || '',
+          equipmentName: e.equipmentName,
+          equipmentModel: e.equipmentModel || '',
+          category: e.category || '未分類',
+          isUnderRepair: !!e.isUnderRepair,
+          totalQuantity: e.totalQuantity || 1,
+          repairQuantity: e.repairQuantity || 0,
+          groupSortOrder: e.groupSortOrder || 0,
+          modelSortOrder: e.modelSortOrder || 0,
+          itemSortOrder: e.itemSortOrder || 0,
+        })),
+      });
+      if (!silent) showToast(`機材マスタ ${state.equipments.length}件 をシートへ送信しました`, 'success');
+    }
+
+    async function pushRentalsUpsert(rentalList) {
+      if (!state.gasUrl || !rentalList || rentalList.length === 0) return;
+      await postToGas({
+        action: 'upsertRentals',
+        rentals: rentalList.map(r => ({
+          syncId: r.syncId,
+          equipmentId: r.equipmentId || '',
+          equipmentName: r.equipmentName,
+          equipmentModel: r.equipmentModel || '',
+          quantity: Math.max(1, Number(r.quantity) || 1),
+          studentId: r.studentId || '',
+          studentName: r.studentName,
+          rentDate: r.rentDate,
+          dueDate: r.dueDate,
+          returnDate: r.returnDate || '',
+        })),
+      });
+    }
+
+    async function pushRentalsDelete(syncIds) {
+      const list = (syncIds || []).filter(Boolean);
+      if (!state.gasUrl || list.length === 0) return;
+      await postToGas({
+        action: 'deleteRentals',
+        syncIds: list,
+      });
+    }
+
+    // =========================================================================
+    // 4. 集計・ステータス計算・共通レンダリング
+    // =========================================================================
+    function getEnrichedEquipments() {
+      const now = getNowMinute();
+      const activeRentals = state.rentals.filter(r => !r.returnDate);
+      const byKey = new Map();
+      for (const r of activeRentals) {
+        const k = buildEquipmentKey(r.equipmentId, r.equipmentName, r.equipmentModel);
+        if (!byKey.has(k)) byKey.set(k, []);
+        byKey.get(k).push(r);
+      }
+
+      const sorted = [...state.equipments].sort(compareEquipmentItems);
+      return sorted.map(eq => {
+        const isBulk = !(eq.equipmentId ?? '').trim();
+        const k = buildEquipmentKey(eq.equipmentId, eq.equipmentName, eq.equipmentModel);
+        const eqActive = byKey.get(k) || [];
+
+        const currentRentals = eqActive
+          .filter(r => parseDateTime(r.rentDate) <= now)
+          .sort((a, b) => parseDateTime(a.dueDate) - parseDateTime(b.dueDate));
+        const upcomingRentals = eqActive
+          .filter(r => parseDateTime(r.rentDate) > now)
+          .sort((a, b) => parseDateTime(a.rentDate) - parseDateTime(b.rentDate));
+
+        const activeRentedQty = currentRentals.reduce((sum, r) => sum + Math.max(1, Number(r.quantity) || 1), 0);
+        const scheduledQty = upcomingRentals.reduce((sum, r) => sum + Math.max(1, Number(r.quantity) || 1), 0);
+        const availableQtyNow = Math.max(0, eq.totalQuantity - eq.repairQuantity - activeRentedQty);
+        const isOverdue = eqActive.some(r => parseDateTime(r.dueDate) < now);
+
+        return {
+          ...eq,
+          isBulk,
+          activeRentedQty,
+          scheduledQty,
+          availableQtyNow,
+          isRented: isBulk ? activeRentedQty > 0 : currentRentals.length > 0,
+          isScheduled: isBulk ? (activeRentedQty === 0 && scheduledQty > 0) : (currentRentals.length === 0 && upcomingRentals.length > 0),
+          isOverdue,
+          currentDueDate: currentRentals[0] ? parseDateTime(currentRentals[0].dueDate) : null,
+          nextScheduledRentDate: upcomingRentals[0] ? parseDateTime(upcomingRentals[0].rentDate) : null,
+        };
+      });
+    }
+
+    function enrichRentalRecord(r) {
+      const now = getNowMinute();
+      const rentDt = parseDateTime(r.rentDate, now);
+      const dueDt = parseDateTime(r.dueDate, now);
+      const retDt = parseDateTime(r.returnDate, null);
+      const eq = state.equipments.find(e =>
+        (e.equipmentId ?? '').trim() === (r.equipmentId ?? '').trim() &&
+        (e.equipmentName ?? '').trim() === (r.equipmentName ?? '').trim() &&
+        (e.equipmentModel ?? '').trim() === (r.equipmentModel ?? '').trim()
+      );
+      return {
+        ...r,
+        rentDt,
+        dueDt,
+        retDt,
+        category: eq ? eq.category : '未分類',
+        isBulk: !(r.equipmentId ?? '').trim(),
+        isOverdue: !retDt && dueDt < now,
+        isScheduled: !retDt && rentDt > now,
+        wasLateReturn: !!retDt && retDt > dueDt,
+      };
+    }
+
+    function updateCategories() {
+      const set = new Set();
+      state.equipments.forEach(e => {
+        if (e.category && e.category.trim()) set.add(e.category.trim());
+      });
+      state.categories = Array.from(set).sort(naturalCompare);
+
+      const datalist = document.getElementById('categorySuggestions');
+      if (datalist) {
+        datalist.innerHTML = state.categories.map(c => `<option value="${escapeHtml(c)}"></option>`).join('');
+      }
+    }
+
+    function renderCategoryBar(containerId, filterKey) {
+      const container = document.getElementById(containerId);
+      if (!container) return;
+      const allCats = ['すべて', ...state.categories];
+      if (!allCats.includes(state.filters[filterKey])) {
+        state.filters[filterKey] = 'すべて';
+      }
+      container.innerHTML = allCats.map(cat => {
+        const active = state.filters[filterKey] === cat;
+        const cls = active
+          ? 'bg-blue-600 text-white border-blue-600 shadow-sm'
+          : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50';
+        return `<button onclick="selectCategoryFilter('${escapeJsAttr(filterKey)}', '${escapeJsAttr(cat)}')"
+          class="px-3.5 py-1.5 rounded-full border text-xs font-bold whitespace-nowrap transition ${cls}">${escapeHtml(cat)}</button>`;
+      }).join('');
+    }
+
+    function selectCategoryFilter(filterKey, category) {
+      state.filters[filterKey] = category;
+      if (filterKey === 'activeCategory') renderActiveView();
+      if (filterKey === 'calendarCategory') renderCalendarView();
+      if (filterKey === 'historyCategory') renderHistoryView();
+      if (filterKey === 'masterCategory') renderMasterView();
+    }
+
+    function updateHeaderKpis() {
+      const enrichedEquip = getEnrichedEquipments();
+      const activeRentals = state.rentals.map(enrichRentalRecord).filter(r => !r.retDt);
+
+      const rentedPts = enrichedEquip.reduce((sum, e) => sum + e.activeRentedQty, 0);
+      const scheduledPts = activeRentals.filter(r => r.isScheduled).reduce((sum, r) => sum + Math.max(1, r.quantity), 0);
+      const overdueCnt = activeRentals.filter(r => r.isOverdue).length;
+
+      document.getElementById('kpiRented').textContent = `${rentedPts} 点`;
+      document.getElementById('kpiScheduled').textContent = `${scheduledPts} 点`;
+      const overdueEl = document.getElementById('kpiOverdue');
+      overdueEl.textContent = `${overdueCnt} 件`;
+      overdueEl.className = overdueCnt > 0 ? 'text-sm sm:text-base font-bold text-red-200' : 'text-sm sm:text-base font-bold text-white';
+    }
+
+    function switchTab(tabName) {
+      state.activeTab = tabName;
+      document.querySelectorAll('.tab-view').forEach(el => el.classList.add('hidden'));
+      document.getElementById(`view-${tabName}`).classList.remove('hidden');
+
+      document.querySelectorAll('.tab-btn').forEach(btn => {
+        btn.className = 'tab-btn py-2.5 px-2 rounded-xl text-xs sm:text-sm font-bold transition text-slate-600 hover:bg-slate-100';
+      });
+      document.getElementById(`tabBtn-${tabName}`).className =
+        'tab-btn py-2.5 px-2 rounded-xl text-xs sm:text-sm font-bold transition bg-blue-600 text-white shadow-sm';
+
+      if (tabName === 'active') renderActiveView();
+      if (tabName === 'calendar') renderCalendarView();
+      if (tabName === 'history') renderHistoryView();
+      if (tabName === 'master') renderMasterView();
+    }
+
+    function refreshAllViews() {
+      document.getElementById('unconfiguredBanner').classList.toggle('hidden', !!state.gasUrl);
+      updateCategories();
+      updateHeaderKpis();
+      renderActiveView();
+      renderCalendarView();
+      renderHistoryView();
+      renderMasterView();
+    }
+
+    // =========================================================================
+    // 5. タブ1: 貸出中・予約ビュー
+    // =========================================================================
+    function groupRentalsByPerson(records, isHistory) {
+      const map = new Map();
+      for (const r of records) {
+        const sid = (r.studentId || '').trim();
+        const key = `${sid.toUpperCase()}\u001F${r.studentName}`;
+        if (!map.has(key)) {
+          map.set(key, { studentId: sid, studentName: r.studentName, records: [] });
+        }
+        map.get(key).records.push(r);
+      }
+      const groups = Array.from(map.values());
+      for (const g of groups) {
+        g.records.sort((a, b) => isHistory ? (b.retDt - a.retDt) : (a.dueDt - b.dueDt));
+      }
+      if (isHistory) {
+        groups.sort((a, b) => Math.max(...b.records.map(r => r.retDt)) - Math.max(...a.records.map(r => r.retDt)));
+      } else {
+        groups.sort((a, b) => {
+          const aOver = a.records.some(r => r.isOverdue) ? 1 : 0;
+          const bOver = b.records.some(r => r.isOverdue) ? 1 : 0;
+          if (aOver !== bOver) return bOver - aOver;
+          return Math.min(...a.records.map(r => r.dueDt)) - Math.min(...b.records.map(r => r.dueDt));
+        });
+      }
+      return groups;
+    }
+
+    function renderActiveView() {
+      renderCategoryBar('activeCategoryBar', 'activeCategory');
+      const cat = state.filters.activeCategory;
+      const kw = (document.getElementById('activeSearch').value || '').trim().toLowerCase();
+
+      const filtered = state.rentals
+        .map(enrichRentalRecord)
+        .filter(r => !r.retDt)
+        .filter(r => cat === 'すべて' || r.category === cat)
+        .filter(r => !kw || [r.studentId, r.studentName, r.equipmentName, r.equipmentModel, r.equipmentId, r.category]
+          .some(v => String(v || '').toLowerCase().includes(kw)));
+
+      const groups = groupRentalsByPerson(filtered, false);
+      const container = document.getElementById('activeListContainer');
+
+      if (groups.length === 0) {
+        container.innerHTML = `
+          <div class="bg-white rounded-2xl border border-slate-200 p-10 text-center text-slate-500">
+            <p class="text-sm font-semibold">現在表示する貸出中・予約データはありません</p>
+            <p class="text-xs mt-1">「＋ 新規貸出 / 予約」ボタンから登録できます</p>
+          </div>`;
+        return;
+      }
+
+      container.innerHTML = groups.map(g => {
+        const overdueCnt = g.records.filter(r => r.isOverdue).length;
+        const scheduledCnt = g.records.filter(r => r.isScheduled).length;
+        const rentedCnt = g.records.length - overdueCnt - scheduledCnt;
+
+        let cardBorder = 'border-slate-200 bg-white';
+        let badgeHtml = `<span class="px-2.5 py-1 rounded-full text-xs font-bold bg-blue-50 text-blue-700 border border-blue-200">貸出中 (${g.records.length}件)</span>`;
+
+        if (overdueCnt > 0) {
+          cardBorder = 'border-red-300 bg-red-50/40';
+          badgeHtml = `<span class="px-2.5 py-1 rounded-full text-xs font-bold bg-red-100 text-red-700 border border-red-300">延滞中 (${overdueCnt}/${g.records.length}件)</span>`;
+        } else if (rentedCnt === 0 && scheduledCnt > 0) {
+          cardBorder = 'border-amber-300 bg-amber-50/40';
+          badgeHtml = `<span class="px-2.5 py-1 rounded-full text-xs font-bold bg-amber-100 text-amber-800 border border-amber-300">予約中 (${scheduledCnt}件)</span>`;
+        }
+
+        const itemChips = g.records.map(r => {
+          const modelStr = r.equipmentModel ? ` (${r.equipmentModel})` : '';
+          const idOrQty = r.isBulk ? `数量:${r.quantity}` : r.equipmentId;
+          const stDot = r.isOverdue ? 'bg-red-500' : (r.isScheduled ? 'bg-amber-500' : 'bg-blue-600');
+          return `<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-slate-100 text-slate-700 text-xs font-medium">
+            <span class="w-2 h-2 rounded-full ${stDot}"></span>
+            <span>${escapeHtml(r.equipmentName + modelStr)}</span>
+            <span class="text-slate-500 font-semibold">[${escapeHtml(idOrQty)}]</span>
+          </span>`;
+        }).join('');
+
+        const minRent = new Date(Math.min(...g.records.map(r => r.rentDt)));
+        const maxDue = new Date(Math.max(...g.records.map(r => r.dueDt)));
+        const syncIdsJson = escapeHtml(JSON.stringify(g.records.map(r => r.syncId)));
+        const studentIdBadge = g.studentId
+          ? `<span class="px-2 py-0.5 rounded-md bg-slate-800 text-white text-xs font-bold">${escapeHtml(g.studentId)}</span>`
+          : '';
+
+        return `
+          <div onclick="openPersonDetailModal('${escapeJsAttr(g.studentId)}', '${escapeJsAttr(g.studentName)}', false)"
+            class="rounded-2xl border ${cardBorder} p-4 shadow-sm hover:shadow-md transition cursor-pointer">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-2.5">
+              <div class="flex flex-wrap items-center gap-2">
+                ${studentIdBadge}
+                <span class="text-base font-bold text-slate-800">${escapeHtml(g.studentName)}</span>
+                ${badgeHtml}
+              </div>
+              <div class="text-xs font-semibold text-slate-600">
+                期間: ${formatShortDateTime(minRent)} ～ ${formatShortDateTime(maxDue)}
+              </div>
+            </div>
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div class="flex flex-wrap gap-1.5">${itemChips}</div>
+              <div class="flex items-center gap-2 shrink-0 ml-auto" onclick="event.stopPropagation()">
+                <button onclick="openReturnConfirmModal(${syncIdsJson}, '${escapeJsAttr(g.studentName)}さんの機材 ${g.records.length}件')"
+                  class="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold transition">
+                  一括返却
+                </button>
+              </div>
+            </div>
+          </div>`;
+      }).join('');
+    }
+
+    // =========================================================================
+    // 6. タブ2: カレンダー（ガントチャート）ビュー
+    // =========================================================================
+    function changeCalendarMonth(delta) {
+      state.calendarMonth = new Date(state.calendarMonth.getFullYear(), state.calendarMonth.getMonth() + delta, 1);
+      renderCalendarView();
+    }
+
+    function resetCalendarToToday() {
+      const now = new Date();
+      state.calendarMonth = new Date(now.getFullYear(), now.getMonth(), 1);
+      renderCalendarView();
+    }
+
+    function toggleGroupExpand(eqName) {
+      if (state.expandedGroups.has(eqName)) state.expandedGroups.delete(eqName);
+      else state.expandedGroups.add(eqName);
+      renderCalendarView();
+      renderMasterView();
+    }
+
+    function toggleModelExpand(eqName, eqModel) {
+      const k = buildModelGroupKey(eqName, eqModel);
+      if (state.expandedModels.has(k)) state.expandedModels.delete(k);
+      else state.expandedModels.add(k);
+      renderCalendarView();
+      renderMasterView();
+    }
+
+    function renderCalendarView() {
+      renderCategoryBar('calendarCategoryBar', 'calendarCategory');
+      const year = state.calendarMonth.getFullYear();
+      const month = state.calendarMonth.getMonth();
+      document.getElementById('calendarMonthLabel').textContent = `${year}年 ${String(month + 1).padStart(2, '0')}月`;
+
+      const daysInMonth = new Date(year, month + 1, 0).getDate();
+      const monthStart = new Date(year, month, 1, 0, 0, 0, 0);
+      const monthEnd = new Date(year, month + 1, 1, 0, 0, 0, 0);
+      const today = new Date();
+      today.setHours(0, 0, 0, 0);
+
+      const cat = state.filters.calendarCategory;
+      const kw = (document.getElementById('calendarSearch').value || '').trim().toLowerCase();
+
+      const allEnrichedRentals = state.rentals.map(enrichRentalRecord);
+      const monthRentals = allEnrichedRentals.filter(r => {
+        const endDt = r.retDt || r.dueDt;
+        return r.rentDt < monthEnd && endDt >= monthStart;
+      });
+
+      const rentalsByKey = new Map();
+      for (const r of monthRentals) {
+        const k = buildEquipmentKey(r.equipmentId, r.equipmentName, r.equipmentModel);
+        if (!rentalsByKey.has(k)) rentalsByKey.set(k, []);
+        rentalsByKey.get(k).push(r);
+      }
+
+      const matchedKeys = new Set();
+      if (kw) {
+        for (const r of monthRentals) {
+          if ([r.studentId, r.studentName].some(v => String(v || '').toLowerCase().includes(kw))) {
+            matchedKeys.add(buildEquipmentKey(r.equipmentId, r.equipmentName, r.equipmentModel));
+          }
+        }
+      }
+
+      const equipments = getEnrichedEquipments().filter(eq => {
+        if (cat !== 'すべて' && eq.category !== cat) return false;
+        if (!kw) return true;
+        const k = buildEquipmentKey(eq.equipmentId, eq.equipmentName, eq.equipmentModel);
+        return matchedKeys.has(k) ||
+          [eq.equipmentName, eq.equipmentModel, eq.equipmentId, eq.category, eq.isBulk ? BULK_ID_LABEL : '']
+            .some(v => String(v || '').toLowerCase().includes(kw));
+      });
+
+      const dowLabels = ['日', '月', '火', '水', '木', '金', '土'];
+      let headerCols = '';
+      for (let d = 1; d <= daysInMonth; d++) {
+        const dt = new Date(year, month, d);
+        const dow = dt.getDay();
+        const isToday = dt.getTime() === today.getTime();
+        const bg = isToday ? 'bg-blue-100/80 text-blue-700' : (dow === 0 ? 'bg-red-50/60 text-red-600' : dow === 6 ? 'bg-blue-50/50 text-blue-600' : 'text-slate-600');
+        headerCols += `<div class="w-8 shrink-0 border-l border-slate-200 py-1 text-center ${bg}">
+          <div class="text-[11px] font-bold leading-tight">${d}</div>
+          <div class="text-[10px] leading-tight">${dowLabels[dow]}</div>
+        </div>`;
+      }
+
+      const nameGroups = new Map();
+      for (const eq of equipments) {
+        if (!nameGroups.has(eq.equipmentName)) nameGroups.set(eq.equipmentName, []);
+        nameGroups.get(eq.equipmentName).push(eq);
+      }
+
+      let rowsHtml = '';
+      if (nameGroups.size === 0) {
+        rowsHtml = `<div class="p-8 text-center text-sm text-slate-500">該当する機材がありません</div>`;
+      } else {
+        for (const [eqName, items] of nameGroups.entries()) {
+          const isNameExp = state.expandedGroups.has(eqName);
+          const totalUnits = items.reduce((s, x) => s + x.totalQuantity, 0);
+          rowsHtml += `
+            <div onclick="toggleGroupExpand('${escapeJsAttr(eqName)}')"
+              class="flex items-stretch bg-slate-100 hover:bg-slate-200/80 border-b border-slate-200 cursor-pointer select-none">
+              <div class="w-60 sm:w-64 shrink-0 px-3 py-2 text-xs font-bold text-slate-800 flex items-center gap-1.5 sticky left-0 bg-slate-100 z-10 border-r border-slate-200">
+                <span>${isNameExp ? '▼' : '▶'}</span>
+                <span class="truncate">${escapeHtml(eqName)}</span>
+                <span class="text-slate-500 font-normal shrink-0">(${totalUnits}点)</span>
+              </div>
+              <div class="flex-1"></div>
+            </div>`;
+
+          if (!isNameExp) continue;
+
+          const modelGroups = new Map();
+          for (const it of items) {
+            const m = (it.equipmentModel || '').trim();
+            if (!modelGroups.has(m)) modelGroups.set(m, []);
+            modelGroups.get(m).push(it);
+          }
+
+          for (const [modelVal, mItems] of modelGroups.entries()) {
+            const hasModel = modelVal !== '';
+            if (hasModel) {
+              const isModelExp = state.expandedModels.has(buildModelGroupKey(eqName, modelVal));
+              const mUnits = mItems.reduce((s, x) => s + x.totalQuantity, 0);
+              rowsHtml += `
+                <div onclick="toggleModelExpand('${escapeJsAttr(eqName)}', '${escapeJsAttr(modelVal)}')"
+                  class="flex items-stretch bg-slate-50 hover:bg-blue-50/60 border-b border-slate-200 cursor-pointer select-none">
+                  <div class="w-60 sm:w-64 shrink-0 pl-6 pr-3 py-1.5 text-xs font-bold text-blue-700 flex items-center gap-1.5 sticky left-0 bg-slate-50 z-10 border-r border-slate-200">
+                    <span>${isModelExp ? '▼' : '▶'}</span>
+                    <span class="truncate">${escapeHtml(modelVal)}</span>
+                    <span class="text-slate-500 font-normal shrink-0">(${mUnits}点)</span>
+                  </div>
+                  <div class="flex-1"></div>
+                </div>`;
+              if (!isModelExp) continue;
+            }
+
+            const itemIndentClass = hasModel ? 'pl-9' : 'pl-6';
+
+            for (const eq of mItems) {
+              const labelText = eq.isBulk
+                ? `${BULK_ID_LABEL} 在庫:${eq.totalQuantity}`
+                : `[${eq.equipmentId}]${eq.isUnderRepair ? ' (修理中)' : ''}`;
+
+              let dayCells = '';
+              for (let d = 1; d <= daysInMonth; d++) {
+                const dt = new Date(year, month, d);
+                const dow = dt.getDay();
+                const isToday = dt.getTime() === today.getTime();
+                const cellBg = isToday ? 'bg-blue-50/70' : (dow === 0 || dow === 6 ? 'bg-slate-50/70' : '');
+                const dateIso = toDateInputString(dt);
+                dayCells += `<div onclick="handleGanttEmptyCellClick('${escapeJsAttr(eq.equipmentId)}', '${escapeJsAttr(eq.equipmentName)}', '${escapeJsAttr(eq.equipmentModel)}', ${eq.isUnderRepair}, '${dateIso}')"
+                  class="w-8 shrink-0 border-l border-slate-100 h-9 ${cellBg} hover:bg-blue-100/50 cursor-pointer"
+                  title="${escapeHtml(eq.equipmentName)} - ${dateIso} (クリックで新規貸出・予約)"></div>`;
+              }
+
+              const k = buildEquipmentKey(eq.equipmentId, eq.equipmentName, eq.equipmentModel);
+              const eqRentals = rentalsByKey.get(k) || [];
+              let barsHtml = '';
+              for (const r of eqRentals) {
+                const effStart = r.rentDt < monthStart ? monthStart : r.rentDt;
+                const rawEnd = r.retDt || r.dueDt;
+                const effEnd = rawEnd >= monthEnd ? new Date(monthEnd.getTime() - 60000) : rawEnd;
+
+                const startDay = Math.max(0, Math.floor((new Date(effStart.getFullYear(), effStart.getMonth(), effStart.getDate()) - monthStart) / 86400000));
+                const endDay = Math.min(daysInMonth - 1, Math.floor((new Date(effEnd.getFullYear(), effEnd.getMonth(), effEnd.getDate()) - monthStart) / 86400000));
+                if (endDay < 0 || startDay >= daysInMonth) continue;
+
+                const leftPx = startDay * 32 + 2;
+                const widthPx = Math.max(28, (endDay - startDay + 1) * 32 - 4);
+                const barColor = r.retDt ? 'bg-emerald-500' : (r.isOverdue ? 'bg-red-600' : (r.isScheduled ? 'bg-amber-500' : 'bg-blue-600'));
+                const barLabel = eq.isBulk ? `${r.studentName} (x${r.quantity})` : r.studentName;
+                const tooltipUser = r.studentId ? `${r.studentName} (${r.studentId})` : r.studentName;
+
+                barsHtml += `<button onclick="event.stopPropagation(); openSingleRentalModal('${escapeJsAttr(r.syncId)}')"
+                  style="left:${leftPx}px; width:${widthPx}px;"
+                  title="${escapeHtml(tooltipUser)} | ${formatShortDateTime(r.rentDt)} ～ ${formatShortDateTime(r.dueDt)}"
+                  class="absolute top-1.5 h-6 px-1.5 rounded-md ${barColor} text-white text-[11px] font-bold truncate shadow-sm hover:brightness-110 transition text-left">
+                  ${escapeHtml(barLabel)}
+                </button>`;
+              }
+
+              rowsHtml += `
+                <div class="flex items-stretch border-b border-slate-100 hover:bg-slate-50/60">
+                  <div class="w-60 sm:w-64 shrink-0 ${itemIndentClass} pr-2 py-2 text-xs ${eq.isUnderRepair ? 'text-red-600 font-semibold' : 'text-slate-700'} truncate sticky left-0 bg-white z-10 border-r border-slate-200 flex items-center"
+                    title="${escapeHtml(labelText)}">
+                    <span class="truncate">${escapeHtml(labelText)}</span>
+                  </div>
+                  <div class="relative flex items-center">
+                    ${dayCells}
+                    ${barsHtml}
+                  </div>
+                </div>`;
+            }
+          }
+        }
+      }
+
+      document.getElementById('ganttContainer').innerHTML = `
+        <div class="flex items-stretch bg-slate-50 border-b border-slate-200 sticky top-0 z-20">
+          <div class="w-60 sm:w-64 shrink-0 px-3 py-2.5 text-xs font-bold text-slate-600 sticky left-0 bg-slate-50 z-20 border-r border-slate-200">
+            機材名 / 型番 / 管理番号
+          </div>
+          <div class="flex">${headerCols}</div>
+        </div>
+        <div>${rowsHtml}</div>`;
+    }
+
+    function handleGanttEmptyCellClick(eqId, eqName, eqModel, isUnderRepair, dateIso) {
+      if (isUnderRepair) {
+        showToast('この機材は修理中のため貸出・予約できません', 'error');
+        return;
+      }
+      openNewRentalModal({
+        defaultEquipmentId: eqId,
+        defaultEquipmentName: eqName,
+        defaultEquipmentModel: eqModel,
+        defaultRentDate: `${dateIso} 09:00`,
+      });
+    }
+
+    // =========================================================================
+    // 7. タブ3: 返却履歴ビュー
+    // =========================================================================
+    function renderHistoryView() {
+      renderCategoryBar('historyCategoryBar', 'historyCategory');
+      const cat = state.filters.historyCategory;
+      const kw = (document.getElementById('historySearch').value || '').trim().toLowerCase();
+
+      const filtered = state.rentals
+        .map(enrichRentalRecord)
+        .filter(r => !!r.retDt)
+        .filter(r => cat === 'すべて' || r.category === cat)
+        .filter(r => !kw || [r.studentId, r.studentName, r.equipmentName, r.equipmentModel, r.equipmentId, r.category]
+          .some(v => String(v || '').toLowerCase().includes(kw)));
+
+      const groups = groupRentalsByPerson(filtered, true);
+      const container = document.getElementById('historyListContainer');
+
+      if (groups.length === 0) {
+        container.innerHTML = `
+          <div class="bg-white rounded-2xl border border-slate-200 p-10 text-center text-slate-500">
+            <p class="text-sm font-semibold">返却履歴データはありません</p>
+          </div>`;
+        return;
+      }
+
+      container.innerHTML = groups.map(g => {
+        const lateCnt = g.records.filter(r => r.wasLateReturn).length;
+        const badgeHtml = lateCnt > 0
+          ? `<span class="px-2.5 py-1 rounded-full text-xs font-bold bg-red-100 text-red-700 border border-red-200">延滞返却あり (${lateCnt}/${g.records.length}件)</span>`
+          : `<span class="px-2.5 py-1 rounded-full text-xs font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">期限内返却 (${g.records.length}件)</span>`;
+
+        const itemChips = g.records.map(r => {
+          const modelStr = r.equipmentModel ? ` (${r.equipmentModel})` : '';
+          const idOrQty = r.isBulk ? `数量:${r.quantity}` : r.equipmentId;
+          return `<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-slate-100 text-slate-700 text-xs">
+            <span>${escapeHtml(r.equipmentName + modelStr)}</span>
+            <span class="text-slate-500 font-semibold">[${escapeHtml(idOrQty)}]</span>
+          </span>`;
+        }).join('');
+
+        const latestRet = new Date(Math.max(...g.records.map(r => r.retDt)));
+        const studentIdBadge = g.studentId
+          ? `<span class="px-2 py-0.5 rounded-md bg-slate-700 text-white text-xs font-bold">${escapeHtml(g.studentId)}</span>`
+          : '';
+
+        return `
+          <div onclick="openPersonDetailModal('${escapeJsAttr(g.studentId)}', '${escapeJsAttr(g.studentName)}', true)"
+            class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm hover:shadow-md transition cursor-pointer">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-2.5">
+              <div class="flex flex-wrap items-center gap-2">
+                ${studentIdBadge}
+                <span class="text-base font-bold text-slate-800">${escapeHtml(g.studentName)}</span>
+                ${badgeHtml}
+              </div>
+              <div class="text-xs font-semibold text-slate-500">
+                最終返却: ${formatDateTimeDisplay(latestRet)}
+              </div>
+            </div>
+            <div class="flex flex-wrap gap-1.5">${itemChips}</div>
+          </div>`;
+      }).join('');
+    }
+
+    function exportHistoryCsv() {
+      const cat = state.filters.historyCategory;
+      const kw = (document.getElementById('historySearch').value || '').trim().toLowerCase();
+      const records = state.rentals
+        .map(enrichRentalRecord)
+        .filter(r => !!r.retDt)
+        .filter(r => cat === 'すべて' || r.category === cat)
+        .filter(r => !kw || [r.studentId, r.studentName, r.equipmentName, r.equipmentModel, r.equipmentId, r.category]
+          .some(v => String(v || '').toLowerCase().includes(kw)));
+
+      if (records.length === 0) {
+        showToast('出力する履歴データがありません', 'info');
+        return;
+      }
+
+      const esc = v => {
+        const s = String(v ?? '');
+        return /[",\r\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+      };
+
+      const lines = ['SyncID,カテゴリ,機材名,型番,管理番号,数量,学籍番号,氏名,貸出開始,返却期限,返却日時,備考'];
+      for (const r of records) {
+        lines.push([
+          r.syncId,
+          r.category,
+          r.equipmentName,
+          r.equipmentModel,
+          r.isBulk ? BULK_ID_LABEL : r.equipmentId,
+          r.quantity,
+          r.studentId,
+          r.studentName,
+          r.rentDate,
+          r.dueDate,
+          r.returnDate,
+          r.wasLateReturn ? '延滞返却' : '期限内返却',
+        ].map(esc).join(','));
+      }
+
+      const blob = new Blob(['\uFEFF' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8;' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      const stamp = new Date().toISOString().slice(0, 16).replace(/[-:T]/g, '');
+      a.download = `rental_history_${stamp}.csv`;
+      a.click();
+      URL.revokeObjectURL(a.href);
+      showToast(`${records.length}件の履歴をCSV出力しました`, 'success');
+    }
+
+    // =========================================================================
+    // 8. タブ4: 機材マスタ管理ビュー（機材名 → 型番 → 管理番号 階層）
+    // =========================================================================
+    function onMasterIdInput() {
+      const idVal = (document.getElementById('masterId').value || '').trim();
+      const isBulk = idVal === '' || idVal.toLowerCase() === BULK_ID_LABEL.toLowerCase();
+      document.getElementById('masterBulkQtyBox').classList.toggle('hidden', !isBulk);
+      document.getElementById('masterSingleRepairBox').classList.toggle('hidden', isBulk);
+    }
+
+    function clearMasterForm() {
+      state.editingMasterTarget = null;
+      document.getElementById('masterName').value = '';
+      document.getElementById('masterModel').value = '';
+      document.getElementById('masterId').value = '';
+      document.getElementById('masterCategory').value = '';
+      document.getElementById('masterTotalQty').value = '1';
+      document.getElementById('masterRepairQty').value = '0';
+      document.getElementById('masterUnderRepair').checked = false;
+      document.getElementById('masterEditIndicator').textContent = '新規登録モード';
+      onMasterIdInput();
+    }
+
+    function loadMasterToForm(eqKey) {
+      const eq = state.equipments.find(e => buildEquipmentKey(e.equipmentId, e.equipmentName, e.equipmentModel) === eqKey);
+      if (!eq) return;
+      state.editingMasterTarget = { ...eq };
+      document.getElementById('masterName').value = eq.equipmentName;
+      document.getElementById('masterModel').value = eq.equipmentModel || '';
+      document.getElementById('masterId').value = eq.equipmentId || '';
+      document.getElementById('masterCategory').value = eq.category || '';
+      document.getElementById('masterTotalQty').value = eq.totalQuantity || 1;
+      document.getElementById('masterRepairQty').value = eq.repairQuantity || 0;
+      document.getElementById('masterUnderRepair').checked = !!eq.isUnderRepair;
+      document.getElementById('masterEditIndicator').textContent = `編集中: ${eq.equipmentName} [${formatIdDisplay(eq.equipmentId)}]`;
+      onMasterIdInput();
+      document.getElementById('masterForm').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    }
+
+    async function handleMasterSave(e) {
+      e.preventDefault();
+      let eqId = (document.getElementById('masterId').value || '').trim();
+      if (eqId.toLowerCase() === BULK_ID_LABEL.toLowerCase()) eqId = '';
+      const eqName = (document.getElementById('masterName').value || '').trim();
+      let eqModel = (document.getElementById('masterModel').value || '').trim();
+      if (eqModel === '(型番なし)') eqModel = '';
+      const eqCat = (document.getElementById('masterCategory').value || '').trim() || '未分類';
+
+      if (!eqName) {
+        showToast('機材名を入力してください', 'error');
+        return;
+      }
+
+      const isBulk = eqId === '';
+      const totalQuantity = isBulk ? Math.max(1, parseInt(document.getElementById('masterTotalQty').value, 10) || 1) : 1;
+      const repairQuantity = isBulk
+        ? Math.min(totalQuantity, Math.max(0, parseInt(document.getElementById('masterRepairQty').value, 10) || 0))
+        : (document.getElementById('masterUnderRepair').checked ? 1 : 0);
+      const isUnderRepair = isBulk ? repairQuantity >= totalQuantity : document.getElementById('masterUnderRepair').checked;
+
+      const activeUsedQty = state.rentals
+        .filter(r => !r.returnDate &&
+          (r.equipmentId ?? '').trim() === eqId &&
+          (r.equipmentName ?? '').trim() === eqName &&
+          (r.equipmentModel ?? '').trim() === eqModel)
+        .reduce((s, r) => s + Math.max(1, Number(r.quantity) || 1), 0);
+
+      if (isBulk && (totalQuantity - repairQuantity) < activeUsedQty) {
+        showToast(`現在 ${activeUsedQty}個 が貸出・予約中のため、利用可能数をそれ未満にできません`, 'error');
+        return;
+      }
+
+      let groupSortOrder = 0;
+      let modelSortOrder = 0;
+      let itemSortOrder = 0;
+
+      if (state.editingMasterTarget) {
+        const oldKey = buildEquipmentKey(state.editingMasterTarget.equipmentId, state.editingMasterTarget.equipmentName, state.editingMasterTarget.equipmentModel);
+        const newKey = buildEquipmentKey(eqId, eqName, eqModel);
+        if (oldKey !== newKey) {
+          const hasOldActive = state.rentals.some(r => !r.returnDate &&
+            buildEquipmentKey(r.equipmentId, r.equipmentName, r.equipmentModel) === oldKey);
+          if (hasOldActive) {
+            showToast('編集前の機材に貸出・予約中データがあるため、名称・型番・管理番号は変更できません', 'error');
+            return;
+          }
+          state.equipments = state.equipments.filter(item =>
+            buildEquipmentKey(item.equipmentId, item.equipmentName, item.equipmentModel) !== oldKey);
+        }
+        groupSortOrder = state.editingMasterTarget.groupSortOrder || 0;
+        modelSortOrder = state.editingMasterTarget.modelSortOrder || 0;
+        itemSortOrder = state.editingMasterTarget.itemSortOrder || 0;
+      }
+
+      const sameGroup = state.equipments.filter(x => x.equipmentName === eqName);
+      if (!groupSortOrder) {
+        groupSortOrder = sameGroup[0]?.groupSortOrder || (Math.max(0, ...state.equipments.map(x => x.groupSortOrder || 0)) + 1);
+      }
+      const sameModel = sameGroup.filter(x => (x.equipmentModel || '') === eqModel);
+      if (!modelSortOrder) {
+        modelSortOrder = sameModel[0]?.modelSortOrder || (Math.max(0, ...sameGroup.map(x => x.modelSortOrder || 0)) + 1);
+      }
+      if (!itemSortOrder) {
+        itemSortOrder = Math.max(0, ...sameModel.map(x => x.itemSortOrder || 0)) + 1;
+      }
+
+      const newKey = buildEquipmentKey(eqId, eqName, eqModel);
+      const existingIdx = state.equipments.findIndex(x => buildEquipmentKey(x.equipmentId, x.equipmentName, x.equipmentModel) === newKey);
+      const newObj = {
+        equipmentId: eqId,
+        equipmentName: eqName,
+        equipmentModel: eqModel,
+        category: eqCat,
+        isUnderRepair,
+        totalQuantity,
+        repairQuantity,
+        groupSortOrder,
+        modelSortOrder,
+        itemSortOrder,
+      };
+
+      if (existingIdx >= 0) state.equipments[existingIdx] = newObj;
+      else state.equipments.push(newObj);
+
+      state.equipments.sort(compareEquipmentItems);
+      state.expandedGroups.add(eqName);
+      if (eqModel) {
+        state.expandedModels.add(buildModelGroupKey(eqName, eqModel));
+      }
+
+      clearMasterForm();
+      saveLocalCache();
+      refreshAllViews();
+      showToast('機材マスタを保存しました', 'success');
+      await pushEquipmentsToSheet(true);
+    }
+
+    async function deleteEquipmentMaster(eqKey) {
+      const target = state.equipments.find(x => buildEquipmentKey(x.equipmentId, x.equipmentName, x.equipmentModel) === eqKey);
+      if (!target) return;
+
+      const hasActive = state.rentals.some(r => !r.returnDate &&
+        buildEquipmentKey(r.equipmentId, r.equipmentName, r.equipmentModel) === eqKey);
+      if (hasActive) {
+        showToast('この機材は現在貸出中または予約中のため削除できません', 'error');
+        return;
+      }
+
+      openConfirmModal(
+        '機材の削除確認',
+        `「${target.equipmentName} [${formatIdDisplay(target.equipmentId)}]」をマスタから削除しますか？`,
+        '削除する',
+        async () => {
+          state.equipments = state.equipments.filter(x => buildEquipmentKey(x.equipmentId, x.equipmentName, x.equipmentModel) !== eqKey);
+          saveLocalCache();
+          refreshAllViews();
+          showToast('機材を削除しました', 'success');
+          await pushEquipmentsToSheet(true);
+        }
+      );
+    }
+
+    async function moveGroupOrder(eqName, direction) {
+      const names = Array.from(new Set(state.equipments.map(e => e.equipmentName)));
+      const idx = names.indexOf(eqName);
+      const nextIdx = idx + direction;
+      if (idx < 0 || nextIdx < 0 || nextIdx >= names.length) return;
+      names.splice(idx, 1);
+    // --- GAS URL 設定 & エラー診断モーダル ---
+    const GAS_TEMPLATE_CODE = `// Google Apps Script (Code.gs) サンプル
+// スプレッドシートの「拡張機能」>「Apps Script」に貼り付け、
+// 「デプロイ」>「新しいデプロイ」> 種類「ウェブアプリ」> アクセスできるユーザー「全員」で公開してください。
+
+function doGet(e) {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  const itemSheet = getOrCreateSheet_(ss, '機材マスタ', [
+    '管理番号', '機材名', '型番', 'カテゴリ', '修理中', '総在庫数', '修理中数', 'groupSortOrder', 'modelSortOrder', 'itemSortOrder'
+  ]);
+  const rentalSheet = getOrCreateSheet_(ss, '貸出履歴', [
+    'syncId', '管理番号', '機材名', '型番', '数量', '学籍番号', '氏名', '貸出開始', '返却期限', '返却日時'
+  ]);
+
+  const items = sheetToObjects_(itemSheet).map(r => ({
+    equipmentId: String(r['管理番号'] || ''),
+    equipmentName: String(r['機材名'] || ''),
+    equipmentModel: String(r['型番'] || ''),
+    category: String(r['カテゴリ'] || '未分類'),
+    isUnderRepair: r['修理中'] === true || String(r['修理中']).toUpperCase() === 'TRUE' || r['修理中'] === '修理中',
+    totalQuantity: Number(r['総在庫数'] || 1),
+    repairQuantity: Number(r['修理中数'] || 0),
+    groupSortOrder: Number(r['groupSortOrder'] || 0),
+    modelSortOrder: Number(r['modelSortOrder'] || 0),
+    itemSortOrder: Number(r['itemSortOrder'] || 0),
+  }));
+
+  const rentals = sheetToObjects_(rentalSheet).map(r => ({
+    syncId: String(r['syncId'] || ''),
+    equipmentId: String(r['管理番号'] || ''),
+    equipmentName: String(r['機材名'] || ''),
+    equipmentModel: String(r['型番'] || ''),
+    quantity: Number(r['数量'] || 1),
+    studentId: String(r['学籍番号'] || ''),
+    studentName: String(r['氏名'] || ''),
+    rentDate: String(r['貸出開始'] || ''),
+    dueDate: String(r['返却期限'] || ''),
+    returnDate: String(r['返却日時'] || ''),
+  }));
+
+  return ContentService
+    .createTextOutput(JSON.stringify({ ok: true, items: items, rentals: rentals }))
+    .setMimeType(ContentService.MimeType.JSON);
+}
+
+function doPost(e) {
+  const lock = LockService.getScriptLock();
+  lock.waitLock(10000);
+  try {
+    const payload = JSON.parse(e.postData.contents);
+    const ss = SpreadsheetApp.getActiveSpreadsheet();
+    const itemSheet = getOrCreateSheet_(ss, '機材マスタ', [
+      '管理番号', '機材名', '型番', 'カテゴリ', '修理中', '総在庫数', '修理中数', 'groupSortOrder', 'modelSortOrder', 'itemSortOrder'
+    ]);
+    const rentalSheet = getOrCreateSheet_(ss, '貸出履歴', [
+      'syncId', '管理番号', '機材名', '型番', '数量', '学籍番号', '氏名', '貸出開始', '返却期限', '返却日時'
+    ]);
+
+    if (payload.action === 'pushEquipments' && Array.isArray(payload.items)) {
+      const rows = payload.items.map(i => [
+        i.equipmentId || '', i.equipmentName || '', i.equipmentModel || '', i.category || '未分類',
+        !!i.isUnderRepair, Number(i.totalQuantity || 1), Number(i.repairQuantity || 0),
+        Number(i.groupSortOrder || 0), Number(i.modelSortOrder || 0), Number(i.itemSortOrder || 0)
+      ]);
+      if (itemSheet.getLastRow() > 1) {
+        itemSheet.getRange(2, 1, itemSheet.getLastRow() - 1, 10).clearContent();
+      }
+      if (rows.length > 0) {
+        itemSheet.getRange(2, 1, rows.length, 10).setValues(rows);
+      }
+    }
+
+    if (payload.action === 'upsertRentals' && Array.isArray(payload.rentals)) {
+      const data = rentalSheet.getDataRange().getValues();
+      const rowMap = {};
+      for (let r = 1; r < data.length; r++) {
+        if (data[r][0]) rowMap[String(data[r][0])] = r + 1;
+      }
+      payload.rentals.forEach(rec => {
+        const vals = [[
+          rec.syncId, rec.equipmentId || '', rec.equipmentName || '', rec.equipmentModel || '',
+          Number(rec.quantity || 1), rec.studentId || '', rec.studentName || '',
+          rec.rentDate || '', rec.dueDate || '', rec.returnDate || ''
+        ]];
+        if (rowMap[rec.syncId]) {
+          rentalSheet.getRange(rowMap[rec.syncId], 1, 1, 10).setValues(vals);
+        } else {
+          rentalSheet.appendRow(vals[0]);
+        }
+      });
+    }
+
+    if (payload.action === 'deleteRentals' && Array.isArray(payload.syncIds)) {
+      const delSet = new Set(payload.syncIds.map(String));
+      const data = rentalSheet.getDataRange().getValues();
+      for (let r = data.length - 1; r >= 1; r--) {
+        if (delSet.has(String(data[r][0]))) {
+          rentalSheet.deleteRow(r + 1);
+        }
+      }
+    }
+
+    return ContentService
+      .createTextOutput(JSON.stringify({ ok: true }))
+      .setMimeType(ContentService.MimeType.JSON);
+  } catch (err) {
+    return ContentService
+      .createTextOutput(JSON.stringify({ ok: false, error: String(err) }))
+      .setMimeType(ContentService.MimeType.JSON);
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+function getOrCreateSheet_(ss, name, headers) {
+  let sheet = ss.getSheetByName(name);
+  if (!sheet) {
+    sheet = ss.insertSheet(name);
+    sheet.appendRow(headers);
+  }
+  return sheet;
+}
+
+function sheetToObjects_(sheet) {
+  const values = sheet.getDataRange().getValues();
+  if (values.length < 2) return [];
+  const headers = values[0].map(h => String(h).trim());
+  return values.slice(1).filter(row => row.some(c => c !== '')).map(row => {
+    const obj = {};
+    headers.forEach((h, idx) => { obj[h] = row[idx]; });
+    return obj;
+  });
+}`;
+
+    function openSyncDiagnosticModal() {
+      if (!state.gasUrl) {
+        openGasSettingsModal();
+        return;
+      }
+      openGasSettingsModal();
+    }
+
+    function copyGasTemplateCode() {
+      const ta = document.createElement('textarea');
+      ta.value = GAS_TEMPLATE_CODE;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      try {
+        document.execCommand('copy');
+        showToast('GASスクリプトをクリップボードにコピーしました', 'success');
+      } catch (e) {
+        showToast('コピーに失敗しました。手動で選択してコピーしてください', 'error');
+      }
+      document.body.removeChild(ta);
+    }
+
+    function openGasSettingsModal() {
+      const sampleScriptUrl = 'https://script.google.com/macros/s/AKfycb.../exec';
+      const errorBoxHtml = state.lastSyncError ? `
+        <div class="bg-red-50 border border-red-200 rounded-xl p-3.5 text-xs text-red-900 space-y-1.5">
+          <div class="font-bold text-red-700 flex items-center gap-1.5">
+            <span>⚠ 直近の同期エラー詳細</span>
+          </div>
+          <div class="leading-relaxed font-medium">${escapeHtml(state.lastSyncError)}</div>
+          ${state.lastRawResponse ? `
+            <details class="mt-1">
+              <summary class="cursor-pointer text-red-700 underline">受信した応答データ（先頭500文字）を見る</summary>
+              <pre class="mt-1.5 p-2 rounded-lg bg-white border border-red-200 text-[11px] overflow-x-auto whitespace-pre-wrap break-all">${escapeHtml(state.lastRawResponse)}</pre>
+            </details>` : ''}
+        </div>` : '';
+
+      openModal(`
+        <div class="px-5 py-4 border-b border-slate-200 flex items-center justify-between">
+          <h3 class="text-base font-bold text-slate-800">Google Apps Script (GAS) 連携設定・接続診断</h3>
+          <button onclick="closeModal()" class="text-slate-400 hover:text-slate-600 text-xl leading-none">&times;</button>
+        </div>
+        <div class="p-5 space-y-4 overflow-y-auto text-sm">
+          ${errorBoxHtml}
+
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1.5">Webアプリ URL (末尾が /exec のもの)</label>
+            <input type="url" id="gasUrlInput" value="${escapeHtml(state.gasUrl)}" placeholder="${sampleScriptUrl}"
+              class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" />
+          </div>
+
+          <div class="bg-amber-50 border border-amber-200 rounded-xl p-3.5 text-xs text-amber-950 space-y-1.5">
+            <div class="font-bold text-amber-800">🔍 同期エラーが出る場合のチェックリスト</div>
+            <ul class="list-disc pl-4 space-y-1 leading-relaxed">
+              <li>GASの「デプロイ」＞「新しいデプロイ」で、<strong>アクセスできるユーザー</strong>が「自分のみ」ではなく <strong>【全員】</strong> になっているか</li>
+              <li>GASコードを編集したあと、「新しいデプロイ」または「デプロイを管理」から<strong>新しいバージョン</strong>として更新したか</li>
+              <li>URLの末尾がテスト用の <code>/dev</code> ではなく、本番用の <code>/exec</code> になっているか</li>
+            </ul>
+          </div>
+
+          <details class="border border-slate-200 rounded-xl bg-slate-50">
+            <summary class="px-3.5 py-2.5 text-xs font-bold text-slate-700 cursor-pointer select-none flex items-center justify-between">
+              <span>📄 GAS側スクリプト（Code.gs）の標準コードを表示・コピー</span>
+            </summary>
+            <div class="p-3 border-t border-slate-200 space-y-2">
+              <div class="flex items-center justify-between">
+                <span class="text-[11px] text-slate-600">新規作成または既存GASの書き換え用</span>
+                <button type="button" onclick="copyGasTemplateCode()"
+                  class="px-3 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-white text-xs font-bold">コードをコピー</button>
+              </div>
+              <pre class="p-2.5 rounded-lg bg-white border border-slate-200 text-[11px] max-h-48 overflow-auto font-mono leading-relaxed">${escapeHtml(GAS_TEMPLATE_CODE)}</pre>
+            </div>
+          </details>
+        </div>
+        <div class="px-5 py-3.5 bg-slate-50 border-t border-slate-200 flex flex-wrap justify-between gap-2">
+          <button onclick="clearGasUrl()" class="px-3.5 py-2 rounded-xl bg-white border border-red-200 hover:bg-red-50 text-red-600 text-xs font-bold">URLを解除</button>
+          <div class="flex gap-2">
+            <button onclick="closeModal()" class="px-4 py-2 rounded-xl bg-white border border-slate-300 hover:bg-slate-100 text-slate-700 text-sm font-bold">キャンセル</button>
+            <button onclick="saveGasUrlFromModal()" class="px-5 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-sm font-bold">保存して同期テスト</button>
+          </div>
+        </div>
+      `, 'max-w-xl');
+    }
+
+    async function saveGasUrlFromModal() {
+      const val = sanitizeGasUrl(document.getElementById('gasUrlInput').value);
+      if (!val || !/^https?:\/\//i.test(val)) {
+        showToast('有効な http:// または https:// のURLを入力してください', 'error');
+        return;
+      }
+      if (/\/dev(\?|$)/i.test(val)) {
+        showToast('テスト用(/dev)ではなく、本番デプロイのWebアプリURL(/exec)を指定してください', 'error');
+        return;
+      }
+      state.gasUrl = val;
+      localStorage.setItem(STORAGE_KEY_URL, val);
+      closeModal();
+      refreshAllViews();
+      const result = await syncFromSheet(false);
+      if (!result.ok) {
+        openGasSettingsModal();
+      }
+    }
+
+    function clearGasUrl() {
+      state.gasUrl = '';
+      state.lastSyncError = null;
+      state.lastRawResponse = '';
+      localStorage.removeItem(STORAGE_KEY_URL);
+      setSyncStatus('unconfigured', 'GAS URL未設定');
+      closeModal();
+      refreshAllViews();
+      showToast('GAS連携URLを解除しました', 'info');
+    }
+
+    // --- 新規貸出 / 予約モーダル（氏名入力のみ・ジャンル分け ＋ 機材名 → 型番 階層ツリー） ---
+    let newRentalModalState = {
+      selectedQuantities: new Map(), // key -> qty
+      categoryFilter: 'すべて',
+      keyword: '',
+      collapsedCategories: new Set(),
+      expandedNames: new Set(),
+      expandedModels: new Set(),
+    };
+
+    function openNewRentalModal(opts = {}) {
+      if (state.equipments.length === 0) {
+        showToast('先に「機材マスタ」タブから機材を登録してください', 'error');
+        return;
+      }
+
+      const now = getNowMinute();
+      const initRent = opts.defaultRentDate ? parseDateTime(opts.defaultRentDate, now) : now;
+      const initDue = opts.defaultDueDate
+        ? parseDateTime(opts.defaultDueDate, new Date(initRent.getTime() + 7 * 86400000))
+        : new Date(initRent.getFullYear(), initRent.getMonth(), initRent.getDate() + 7, 17, 0, 0, 0);
+
+      newRentalModalState = {
+        selectedQuantities: new Map(),
+        categoryFilter: 'すべて',
+        keyword: '',
+        collapsedCategories: new Set(),
+        expandedNames: new Set(),
+        expandedModels: new Set(),
+      };
+
+      if (opts.defaultEquipmentName) {
+        const key = buildEquipmentKey(opts.defaultEquipmentId || '', opts.defaultEquipmentName, opts.defaultEquipmentModel || '');
+        const eq = state.equipments.find(e => buildEquipmentKey(e.equipmentId, e.equipmentName, e.equipmentModel) === key);
+        if (eq) {
+          newRentalModalState.expandedNames.add(eq.equipmentName);
+          if (eq.equipmentModel) {
+            newRentalModalState.expandedModels.add(buildModelGroupKey(eq.equipmentName, eq.equipmentModel));
+          }
+          if (canRentOrReserveQuantity(eq, 1, initRent, initDue)) {
+            newRentalModalState.selectedQuantities.set(key, 1);
+          }
+        }
+      }
+
+      openModal(`
+        <div class="px-5 py-4 border-b border-slate-200 flex items-center justify-between">
+          <div class="flex items-center gap-2">
+            <h3 class="text-base font-bold text-slate-800">新規貸出 / 予約登録</h3>
+            <span id="nrModeBadge" class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-blue-50 text-blue-700">即時貸出モード</span>
+          </div>
+          <button onclick="closeModal()" class="text-slate-400 hover:text-slate-600 text-xl leading-none">&times;</button>
+        </div>
+
+        <div class="p-4 sm:p-5 overflow-y-auto space-y-4 flex-1">
+          <!-- 利用者（氏名）・期間入力 -->
+          <div class="bg-slate-50 rounded-xl border border-slate-200 p-3.5 grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div class="sm:col-span-2">
+              <label class="block text-xs font-bold text-slate-600 mb-1">氏名 <span class="text-red-500">*</span></label>
+              <input type="text" id="nrStudentName" value="${escapeHtml(opts.defaultStudentName || '')}" placeholder="例: 山田 太郎"
+                class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" />
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-slate-600 mb-1">貸出開始</label>
+              <div class="flex gap-1.5">
+                <input type="date" id="nrRentDate" value="${toDateInputString(initRent)}" onchange="refreshNewRentalEquipList()"
+                  class="flex-1 px-2.5 py-2 rounded-xl border border-slate-300 bg-white text-sm" />
+                <input type="time" id="nrRentTime" value="${toTimeInputString(initRent)}" onchange="refreshNewRentalEquipList()"
+                  class="w-28 px-2.5 py-2 rounded-xl border border-slate-300 bg-white text-sm" />
+              </div>
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-slate-600 mb-1">返却期限</label>
+              <div class="flex gap-1.5">
+                <input type="date" id="nrDueDate" value="${toDateInputString(initDue)}" onchange="refreshNewRentalEquipList()"
+                  class="flex-1 px-2.5 py-2 rounded-xl border border-slate-300 bg-white text-sm" />
+                <input type="time" id="nrDueTime" value="${toTimeInputString(initDue)}" onchange="refreshNewRentalEquipList()"
+                  class="w-28 px-2.5 py-2 rounded-xl border border-slate-300 bg-white text-sm" />
+              </div>
+            </div>
+          </div>
+
+          <!-- 機材選択セクション（ジャンルバー ＋ 検索 ＋ 階層ツリー） -->
+          <div class="space-y-2.5">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+              <span class="text-xs font-bold text-slate-700">貸出機材を選択（クリックで展開）</span>
+              <input type="text" id="nrEquipSearch" oninput="newRentalModalState.keyword=this.value; refreshNewRentalEquipList()"
+                placeholder="機材名・型番・ID検索..."
+                class="w-full sm:w-52 px-3 py-1.5 rounded-xl border border-slate-300 text-xs focus:outline-none focus:ring-2 focus:ring-blue-500" />
+            </div>
+
+            <!-- ジャンル切り替えバー -->
+            <div id="nrCategoryBar" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar py-0.5"></div>
+
+            <!-- 階層ツリーリスト -->
+            <div id="nrEquipList" class="border border-slate-200 rounded-xl max-h-72 overflow-y-auto bg-white"></div>
+          </div>
+        </div>
+
+        <div class="px-5 py-3.5 bg-slate-50 border-t border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+          <div id="nrSelectedSummary" class="text-xs font-bold text-slate-600 truncate">選択中: 0件</div>
+          <div class="flex justify-end gap-2 shrink-0">
+            <button onclick="closeModal()" class="px-4 py-2 rounded-xl bg-white border border-slate-300 hover:bg-slate-100 text-slate-700 text-sm font-bold">キャンセル</button>
+            <button onclick="submitNewRental()" id="nrSubmitBtn" class="px-5 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-sm font-bold shadow-sm">登録する (0件)</button>
+          </div>
+        </div>
+      `, 'max-w-2xl');
+
+      refreshNewRentalEquipList();
+    }
+
+    function selectNewRentalCategory(cat) {
+      newRentalModalState.categoryFilter = cat;
+      refreshNewRentalEquipList();
+    }
+
+    function toggleNewRentalCategorySection(cat) {
+      if (newRentalModalState.collapsedCategories.has(cat)) {
+        newRentalModalState.collapsedCategories.delete(cat);
+      } else {
+        newRentalModalState.collapsedCategories.add(cat);
+      }
+      refreshNewRentalEquipList();
+    }
+
+    function toggleNewRentalNameGroup(eqName) {
+      if (newRentalModalState.expandedNames.has(eqName)) {
+        newRentalModalState.expandedNames.delete(eqName);
+      } else {
+        newRentalModalState.expandedNames.add(eqName);
+      }
+      refreshNewRentalEquipList();
+    }
+
+    function toggleNewRentalModelGroup(eqName, eqModel) {
+      const k = buildModelGroupKey(eqName, eqModel);
+      if (newRentalModalState.expandedModels.has(k)) {
+        newRentalModalState.expandedModels.delete(k);
+      } else {
+        newRentalModalState.expandedModels.add(k);
+      }
+      refreshNewRentalEquipList();
+    }
+
+    function refreshNewRentalEquipList() {
+      const rentDt = combineDateAndTimeInputs(
+        document.getElementById('nrRentDate').value,
+        document.getElementById('nrRentTime').value
+      );
+      const dueDt = combineDateAndTimeInputs(
+        document.getElementById('nrDueDate').value,
+        document.getElementById('nrDueTime').value
+      );
+      if (!rentDt || !dueDt) return;
+
+      const isFuture = rentDt > getNowMinute();
+      const modeBadge = document.getElementById('nrModeBadge');
+      modeBadge.textContent = isFuture ? '予約登録モード' : '即時貸出モード';
+      modeBadge.className = isFuture
+        ? 'px-2.5 py-0.5 rounded-full text-xs font-bold bg-amber-100 text-amber-800'
+        : 'px-2.5 py-0.5 rounded-full text-xs font-bold bg-blue-50 text-blue-700';
+
+      // ジャンルバー描画
+      const allCats = ['すべて', ...state.categories];
+      if (!allCats.includes(newRentalModalState.categoryFilter)) {
+        newRentalModalState.categoryFilter = 'すべて';
+      }
+      document.getElementById('nrCategoryBar').innerHTML = allCats.map(c => {
+        const active = newRentalModalState.categoryFilter === c;
+        const cls = active
+          ? 'bg-blue-600 text-white border-blue-600 shadow-sm'
+          : 'bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100';
+        return `<button type="button" onclick="selectNewRentalCategory('${escapeJsAttr(c)}')"
+          class="px-3 py-1 rounded-full border text-xs font-bold whitespace-nowrap transition ${cls}">${escapeHtml(c)}</button>`;
+      }).join('');
+
+      const kw = (newRentalModalState.keyword || '').trim().toLowerCase();
+      const cat = newRentalModalState.categoryFilter;
+      const sortedEquips = [...state.equipments].sort(compareEquipmentItems);
+
+      // 各機材の空き状況計算と選択可否の自動調整
+      const availInfoMap = new Map();
+      for (const eq of sortedEquips) {
+        const k = buildEquipmentKey(eq.equipmentId, eq.equipmentName, eq.equipmentModel);
+        const isBulk = !(eq.equipmentId ?? '').trim();
+        let canSelect = false;
+        let maxAvail = 0;
+        let usableTotal = 1;
+
+        if (isBulk) {
+          usableTotal = Math.max(0, eq.totalQuantity - eq.repairQuantity);
+          const matching = state.rentals.filter(r => !r.returnDate && buildEquipmentKey(r.equipmentId, r.equipmentName, r.equipmentModel) === k);
+          maxAvail = Math.max(0, usableTotal - getMaxOverlappingQuantity(matching, rentDt, dueDt));
+          canSelect = maxAvail > 0;
+        } else {
+          usableTotal = eq.isUnderRepair ? 0 : 1;
+          canSelect = canRentOrReserveQuantity(eq, 1, rentDt, dueDt);
+          maxAvail = canSelect ? 1 : 0;
+        }
+
+        availInfoMap.set(k, { isBulk, canSelect, maxAvail, usableTotal });
+
+        if (newRentalModalState.selectedQuantities.has(k)) {
+          if (!canSelect) {
+            newRentalModalState.selectedQuantities.delete(k);
+          } else if (isBulk && newRentalModalState.selectedQuantities.get(k) > maxAvail) {
+            newRentalModalState.selectedQuantities.set(k, maxAvail);
+          }
+        }
+      }
+
+      const filtered = sortedEquips.filter(eq => {
+        if (cat !== 'すべて' && eq.category !== cat) return false;
+        if (!kw) return true;
+        return [eq.equipmentName, eq.equipmentModel, eq.equipmentId, eq.category, eq.isBulk ? BULK_ID_LABEL : '']
+          .some(v => String(v || '').toLowerCase().includes(kw));
+      });
+
+      const listEl = document.getElementById('nrEquipList');
+      if (filtered.length === 0) {
+        listEl.innerHTML = `<div class="p-6 text-center text-xs text-slate-500">該当する機材がありません</div>`;
+      } else {
+        // 第1階層: ジャンル（カテゴリ）グループ
+        const catGroups = new Map();
+        for (const eq of filtered) {
+          const c = eq.category || '未分類';
+          if (!catGroups.has(c)) catGroups.set(c, []);
+          catGroups.get(c).push(eq);
+        }
+
+        const showCategoryHeaders = (cat === 'すべて');
+        let html = '';
+
+        for (const [catName, catItems] of catGroups.entries()) {
+          const isCatExpanded = !showCategoryHeaders || kw !== '' || !newRentalModalState.collapsedCategories.has(catName);
+          const catSelectedCount = catItems.reduce((sum, eq) => {
+            const k = buildEquipmentKey(eq.equipmentId, eq.equipmentName, eq.equipmentModel);
+            return sum + (newRentalModalState.selectedQuantities.has(k) ? 1 : 0);
+          }, 0);
+
+          if (showCategoryHeaders) {
+            html += `
+              <div onclick="toggleNewRentalCategorySection('${escapeJsAttr(catName)}')"
+                class="px-3.5 py-2 bg-slate-800 text-white text-xs font-bold flex items-center justify-between cursor-pointer select-none border-b border-slate-700 sticky top-0 z-10">
+                <div class="flex items-center gap-2">
+                  <span>${isCatExpanded ? '▼' : '▶'}</span>
+                  <span>ジャンル: ${escapeHtml(catName)}</span>
+                </div>
+                <div class="flex items-center gap-2">
+                  ${catSelectedCount > 0 ? `<span class="px-2 py-0.5 rounded-full bg-blue-500 text-white text-[10px]">選択中 ${catSelectedCount}件</span>` : ''}
+                  <span class="text-slate-300 font-normal">${catItems.length}項目</span>
+                </div>
+              </div>`;
+          }
+
+          if (!isCatExpanded) continue;
+
+          // 第2階層: 機材名グループ
+          const nameGroups = new Map();
+          for (const eq of catItems) {
+            if (!nameGroups.has(eq.equipmentName)) nameGroups.set(eq.equipmentName, []);
+            nameGroups.get(eq.equipmentName).push(eq);
+          }
+
+          for (const [eqName, nameItems] of nameGroups.entries()) {
+            const isNameExpanded = kw !== '' || newRentalModalState.expandedNames.has(eqName);
+            const nameAvailSum = nameItems.reduce((s, eq) => {
+              const k = buildEquipmentKey(eq.equipmentId, eq.equipmentName, eq.equipmentModel);
+              return s + (availInfoMap.get(k)?.maxAvail || 0);
+            }, 0);
+            const nameSelectedCount = nameItems.reduce((s, eq) => {
+              const k = buildEquipmentKey(eq.equipmentId, eq.equipmentName, eq.equipmentModel);
+              return s + (newRentalModalState.selectedQuantities.has(k) ? 1 : 0);
+            }, 0);
+
+            html += `
+              <div onclick="toggleNewRentalNameGroup('${escapeJsAttr(eqName)}')"
+                class="px-3.5 py-2.5 bg-slate-100 hover:bg-slate-200/80 border-b border-slate-200 flex items-center justify-between gap-2 cursor-pointer select-none">
+                <div class="flex items-center gap-2 min-w-0">
+                  <span class="text-xs text-slate-600">${isNameExpanded ? '▼' : '▶'}</span>
+                  <span class="text-sm font-bold text-slate-800 truncate">${escapeHtml(eqName)}</span>
+                  ${!showCategoryHeaders ? '' : `<span class="text-[11px] px-2 py-0.5 rounded-full bg-white border border-slate-200 text-slate-600 shrink-0">${escapeHtml(catName)}</span>`}
+                </div>
+                <div class="flex items-center gap-1.5 shrink-0">
+                  ${nameSelectedCount > 0 ? `<span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-blue-600 text-white">選択中 ${nameSelectedCount}件</span>` : ''}
+                  <span class="px-2 py-0.5 rounded-full text-[11px] font-bold ${nameAvailSum > 0 ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : 'bg-slate-200 text-slate-600'}">
+                    空き ${nameAvailSum}点
+                  </span>
+                </div>
+              </div>`;
+
+            if (!isNameExpanded) continue;
+
+            // 第3階層: 型番グループ（型番が登録されている場合のみ見出しを表示）
+            const modelGroups = new Map();
+            for (const eq of nameItems) {
+              const m = (eq.equipmentModel || '').trim();
+              if (!modelGroups.has(m)) modelGroups.set(m, []);
+              modelGroups.get(m).push(eq);
+            }
+
+            for (const [modelVal, modelItems] of modelGroups.entries()) {
+              const hasModel = modelVal !== '';
+              if (hasModel) {
+                const modelKey = buildModelGroupKey(eqName, modelVal);
+                const isModelExpanded = kw !== '' || newRentalModalState.expandedModels.has(modelKey);
+                const modelAvailSum = modelItems.reduce((s, eq) => {
+                  const k = buildEquipmentKey(eq.equipmentId, eq.equipmentName, eq.equipmentModel);
+                  return s + (availInfoMap.get(k)?.maxAvail || 0);
+                }, 0);
+                const modelSelectedCount = modelItems.reduce((s, eq) => {
+                  const k = buildEquipmentKey(eq.equipmentId, eq.equipmentName, eq.equipmentModel);
+                  return s + (newRentalModalState.selectedQuantities.has(k) ? 1 : 0);
+                }, 0);
+
+                html += `
+                  <div onclick="toggleNewRentalModelGroup('${escapeJsAttr(eqName)}', '${escapeJsAttr(modelVal)}')"
+                    class="pl-7 pr-3.5 py-2 bg-slate-50 hover:bg-blue-50/70 border-b border-slate-200 flex items-center justify-between gap-2 cursor-pointer select-none">
+                    <div class="flex items-center gap-2 min-w-0">
+                      <span class="text-xs text-blue-600">${isModelExpanded ? '▼' : '▶'}</span>
+                      <span class="text-xs font-bold text-blue-800 truncate">型番: ${escapeHtml(modelVal)}</span>
+                    </div>
+                    <div class="flex items-center gap-1.5 shrink-0">
+                      ${modelSelectedCount > 0 ? `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-blue-600 text-white">選択中 ${modelSelectedCount}件</span>` : ''}
+                      <span class="px-2 py-0.5 rounded-full text-[11px] font-semibold ${modelAvailSum > 0 ? 'bg-white text-emerald-700 border border-emerald-200' : 'bg-slate-200 text-slate-500'}">
+                        空き ${modelAvailSum}点
+                      </span>
+                    </div>
+                  </div>`;
+
+                if (!isModelExpanded) continue;
+              }
+
+              const itemIndentClass = hasModel ? 'pl-11' : 'pl-7';
+
+              // 第4階層: 個体（管理番号）または数量管理
+              for (const eq of modelItems) {
+                const k = buildEquipmentKey(eq.equipmentId, eq.equipmentName, eq.equipmentModel);
+                const info = availInfoMap.get(k);
+                const checked = newRentalModalState.selectedQuantities.has(k);
+                const curQty = newRentalModalState.selectedQuantities.get(k) || 1;
+
+                let statusHtml = '';
+                if (info.isBulk) {
+                  statusHtml = info.canSelect
+                    ? `<span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">選択可 (残り ${info.maxAvail}/${info.usableTotal})</span>`
+                    : `<span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-red-50 text-red-700 border border-red-200">在庫なし</span>`;
+                } else if (eq.isUnderRepair) {
+                  statusHtml = `<span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-slate-100 text-slate-600">修理中</span>`;
+                } else if (info.canSelect) {
+                  statusHtml = `<span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">選択可</span>`;
+                } else {
+                  statusHtml = `<span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-red-50 text-red-700 border border-red-200">貸出/予約重複</span>`;
+                }
+
+                const rowBg = checked ? 'bg-blue-50/80' : (!info.canSelect ? 'bg-slate-50 opacity-60' : 'hover:bg-slate-50');
+                const qtyInputHtml = (info.isBulk && checked)
+                  ? `<div class="flex items-center gap-1 ml-2" onclick="event.stopPropagation()">
+                       <span class="text-[11px] text-slate-600 font-bold">数量:</span>
+                       <input type="number" min="1" max="${info.maxAvail}" value="${curQty}"
+                         onchange="updateNewRentalBulkQty('${escapeJsAttr(k)}', this.value, ${info.maxAvail})"
+                         class="w-16 px-2 py-1 rounded-lg border border-blue-300 text-xs font-bold text-center bg-white" />
+                     </div>`
+                  : '';
+
+                html += `
+                  <div onclick="${info.canSelect ? `toggleNewRentalSelect('${escapeJsAttr(k)}')` : ''}"
+                    class="${itemIndentClass} pr-3.5 py-2.5 border-b border-slate-100 flex items-center justify-between gap-2 ${rowBg} ${info.canSelect ? 'cursor-pointer' : 'cursor-not-allowed'}">
+                    <div class="flex items-center gap-2.5 min-w-0">
+                      <input type="checkbox" ${checked ? 'checked' : ''} ${info.canSelect ? '' : 'disabled'}
+                        onclick="event.stopPropagation(); toggleNewRentalSelect('${escapeJsAttr(k)}')"
+                        class="w-4 h-4 rounded text-blue-600 shrink-0" />
+                      <div class="min-w-0">
+                        <div class="text-xs sm:text-sm font-bold text-slate-800 truncate">
+                          ${escapeHtml(formatIdDisplay(eq.equipmentId))}
+                        </div>
+                        <div class="text-[11px] text-slate-500 truncate">
+                          ${escapeHtml(eq.equipmentName)}${eq.equipmentModel ? ` / ${escapeHtml(eq.equipmentModel)}` : ''}
+                        </div>
+                      </div>
+                    </div>
+                    <div class="flex items-center gap-1.5 shrink-0">
+                      ${qtyInputHtml}
+                      ${statusHtml}
+                    </div>
+                  </div>`;
+              }
+            }
+          }
+        }
+
+        listEl.innerHTML = html;
+      }
+
+      const count = newRentalModalState.selectedQuantities.size;
+      document.getElementById('nrSelectedSummary').textContent = `選択中: ${count}件`;
+      document.getElementById('nrSubmitBtn').textContent = isFuture ? `予約登録 (${count}件)` : `貸出登録 (${count}件)`;
+    }
+
+    function toggleNewRentalSelect(key) {
+      if (newRentalModalState.selectedQuantities.has(key)) {
+        newRentalModalState.selectedQuantities.delete(key);
+      } else {
+        newRentalModalState.selectedQuantities.set(key, 1);
+      }
+      refreshNewRentalEquipList();
+    }
+
+    function updateNewRentalBulkQty(key, rawVal, maxAvail) {
+      const qty = Math.min(maxAvail, Math.max(1, parseInt(rawVal, 10) || 1));
+      newRentalModalState.selectedQuantities.set(key, qty);
+      refreshNewRentalEquipList();
+    }
+
+    async function submitNewRental() {
+      const studentName = (document.getElementById('nrStudentName').value || '').trim();
+      if (!studentName) {
+        showToast('氏名を入力してください', 'error');
+        return;
+      }
+      if (newRentalModalState.selectedQuantities.size === 0) {
+        showToast('機材を1つ以上選択してください', 'error');
+        return;
+      }
+
+      const rentDt = combineDateAndTimeInputs(
+        document.getElementById('nrRentDate').value,
+        document.getElementById('nrRentTime').value
+      );
+      const dueDt = combineDateAndTimeInputs(
+        document.getElementById('nrDueDate').value,
+        document.getElementById('nrDueTime').value
+      );
+
+      if (!rentDt || !dueDt) {
+        showToast('貸出開始日と返却期限日を正しく入力してください', 'error');
+        return;
+      }
+      if (dueDt <= rentDt) {
+        showToast('返却期限は貸出開始より後の日時を指定してください', 'error');
+        return;
+      }
+
+      const createdRecords = [];
+      for (const [key, qty] of newRentalModalState.selectedQuantities.entries()) {
+        const eq = state.equipments.find(e => buildEquipmentKey(e.equipmentId, e.equipmentName, e.equipmentModel) === key);
+        if (!eq || !canRentOrReserveQuantity(eq, qty, rentDt, dueDt)) {
+          showToast(`「${eq ? eq.equipmentName : key}」は期間重複または在庫不足のため登録できません`, 'error');
+          return;
+        }
+        createdRecords.push({
+          syncId: generateSyncId(),
+          equipmentId: eq.equipmentId || '',
+          equipmentName: eq.equipmentName,
+          equipmentModel: eq.equipmentModel || '',
+          quantity: qty,
+          studentId: '',
+          studentName,
+          rentDate: formatDateTimeStorage(rentDt),
+          dueDate: formatDateTimeStorage(dueDt),
+          returnDate: '',
+        });
+      }
+
+      state.rentals.push(...createdRecords);
+      saveLocalCache();
+      closeModal();
+      refreshAllViews();
+      showToast(`${createdRecords.length}件の登録が完了しました`, 'success');
+      await pushRentalsUpsert(createdRecords);
+    }
+
+    // --- 利用者別 詳細モーダル ---
+    function openPersonDetailModal(studentId, studentName, isHistory) {
+      const targetSid = (studentId || '').trim().toUpperCase();
+      const records = state.rentals
+        .map(enrichRentalRecord)
+        .filter(r => (isHistory ? !!r.retDt : !r.retDt) &&
+          (r.studentId || '').trim().toUpperCase() === targetSid &&
+          r.studentName === studentName);
+
+      if (records.length === 0) {
+        closeModal();
+        return;
+      }
+
+      const rowsHtml = records.map(r => {
+        const modelStr = r.equipmentModel ? ` (${r.equipmentModel})` : '';
+        const idOrQty = r.isBulk ? `数量: ${r.quantity}個` : r.equipmentId;
+        const statusHtml = isHistory
+          ? (r.wasLateReturn ? '<span class="text-xs font-bold text-red-600">延滞返却</span>' : '<span class="text-xs font-bold text-emerald-600">期限内返却</span>')
+          : (r.isOverdue ? '<span class="text-xs font-bold text-red-600">延滞中</span>' : (r.isScheduled ? '<span class="text-xs font-bold text-amber-600">予約中</span>' : '<span class="text-xs font-bold text-blue-600">貸出中</span>'));
+
+        const actionBtns = isHistory
+          ? `<button onclick="deleteRentalsBySyncIds(['${escapeJsAttr(r.syncId)}'], () => openPersonDetailModal('${escapeJsAttr(studentId)}', '${escapeJsAttr(studentName)}', true))"
+               class="px-2.5 py-1 rounded-lg bg-red-50 hover:bg-red-100 text-red-700 text-xs font-bold">削除</button>`
+          : `<div class="flex items-center gap-1.5">
+               <button onclick="openSingleRentalModal('${escapeJsAttr(r.syncId)}')" class="px-2.5 py-1 rounded-lg bg-blue-50 hover:bg-blue-100 text-blue-700 text-xs font-bold">編集</button>
+               <button onclick="openReturnConfirmModal(['${escapeJsAttr(r.syncId)}'], '${escapeJsAttr(r.equipmentName)}', () => openPersonDetailModal('${escapeJsAttr(studentId)}', '${escapeJsAttr(studentName)}', false))"
+                 class="px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold">返却</button>
+             </div>`;
+
+        return `
+          <div class="p-3.5 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+            <div>
+              <div class="flex flex-wrap items-center gap-2">
+                <span class="text-sm font-bold text-slate-800">${escapeHtml(r.equipmentName + modelStr)}</span>
+                <span class="px-2 py-0.5 rounded bg-slate-100 text-xs font-semibold text-slate-600">${escapeHtml(idOrQty)}</span>
+                ${statusHtml}
+              </div>
+              <div class="text-xs text-slate-500 mt-1">
+                期間: ${formatDateTimeDisplay(r.rentDt)} ～ ${formatDateTimeDisplay(r.dueDt)}
+                ${r.retDt ? ` ／ 返却: ${formatDateTimeDisplay(r.retDt)}` : ''}
+              </div>
+            </div>
+            <div class="shrink-0">${actionBtns}</div>
+          </div>`;
+      }).join('');
+
+      const allSyncIdsJson = escapeHtml(JSON.stringify(records.map(r => r.syncId)));
+      const footerLeft = isHistory ? '' : `
+        <div class="flex flex-wrap gap-2">
+          <button onclick="openNewRentalModal({ defaultStudentName: '${escapeJsAttr(studentName)}', defaultRentDate: '${escapeJsAttr(records[0].rentDate)}', defaultDueDate: '${escapeJsAttr(records[0].dueDate)}' })"
+            class="px-3.5 py-2 rounded-xl bg-blue-50 hover:bg-blue-100 text-blue-700 text-xs font-bold">＋ 機材を追加</button>
+          <button onclick="openReturnConfirmModal(${allSyncIdsJson}, '${escapeJsAttr(studentName)}さんの全${records.length}件')"
+            class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold">すべて返却</button>
+        </div>`;
+
+      const personHeaderSubtitle = studentId
+        ? `学籍番号: ${escapeHtml(studentId)} ／ 氏名: ${escapeHtml(studentName)}（計 ${records.length}件）`
+        : `氏名: ${escapeHtml(studentName)}（計 ${records.length}件）`;
+
+      openModal(`
+        <div class="px-5 py-4 border-b border-slate-200 flex items-center justify-between">
+          <div>
+            <h3 class="text-base font-bold text-slate-800">${isHistory ? '返却履歴詳細' : '貸出・予約詳細'}</h3>
+            <p class="text-xs text-slate-500 mt-0.5">${personHeaderSubtitle}</p>
+          </div>
+          <button onclick="closeModal()" class="text-slate-400 hover:text-slate-600 text-xl leading-none">&times;</button>
+        </div>
+        <div class="overflow-y-auto divide-y divide-slate-100 flex-1">${rowsHtml}</div>
+        <div class="px-5 py-3.5 bg-slate-50 border-t border-slate-200 flex flex-wrap items-center justify-between gap-2">
+          ${footerLeft}
+          <button onclick="closeModal()" class="px-4 py-2 rounded-xl bg-white border border-slate-300 hover:bg-slate-100 text-slate-700 text-sm font-bold ml-auto">閉じる</button>
+        </div>
+      `, 'max-w-2xl');
+    }
+
+    // --- 個別レコード詳細・編集モーダル ---
+    function openSingleRentalModal(syncId) {
+      const raw = state.rentals.find(r => r.syncId === syncId);
+      if (!raw) return;
+      const r = enrichRentalRecord(raw);
+      const isReturned = !!r.retDt;
+
+      openModal(`
+        <div class="px-5 py-4 border-b border-slate-200 flex items-center justify-between">
+          <h3 class="text-base font-bold text-slate-800">${isReturned ? '返却履歴の編集・詳細' : '貸出・予約の編集'}</h3>
+          <button onclick="closeModal()" class="text-slate-400 hover:text-slate-600 text-xl leading-none">&times;</button>
+        </div>
+        <div class="p-5 space-y-3.5 overflow-y-auto">
+          <div class="bg-slate-50 rounded-xl border border-slate-200 p-3">
+            <div class="text-xs text-slate-500">${escapeHtml(r.category)}</div>
+            <div class="text-sm font-bold text-slate-800 mt-0.5">
+              ${escapeHtml(r.equipmentName)} ${r.equipmentModel ? `(${escapeHtml(r.equipmentModel)})` : ''}
+              <span class="ml-1 text-xs font-semibold text-slate-600">[${escapeHtml(formatIdDisplay(r.equipmentId))}]</span>
+            </div>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div class="sm:col-span-2">
+              <label class="block text-xs font-bold text-slate-600 mb-1">氏名</label>
+              <input type="text" id="srStudentName" value="${escapeHtml(r.studentName)}" ${isReturned ? 'disabled' : ''}
+                class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm disabled:bg-slate-100" />
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-slate-600 mb-1">貸出開始</label>
+              <div class="flex gap-1.5">
+                <input type="date" id="srRentDate" value="${toDateInputString(r.rentDt)}" ${isReturned ? 'disabled' : ''} class="flex-1 px-2.5 py-2 rounded-xl border border-slate-300 text-sm disabled:bg-slate-100" />
+                <input type="time" id="srRentTime" value="${toTimeInputString(r.rentDt)}" ${isReturned ? 'disabled' : ''} class="w-28 px-2.5 py-2 rounded-xl border border-slate-300 text-sm disabled:bg-slate-100" />
+              </div>
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-slate-600 mb-1">返却期限</label>
+              <div class="flex gap-1.5">
+                <input type="date" id="srDueDate" value="${toDateInputString(r.dueDt)}" ${isReturned ? 'disabled' : ''} class="flex-1 px-2.5 py-2 rounded-xl border border-slate-300 text-sm disabled:bg-slate-100" />
+                <input type="time" id="srDueTime" value="${toTimeInputString(r.dueDt)}" ${isReturned ? 'disabled' : ''} class="w-28 px-2.5 py-2 rounded-xl border border-slate-300 text-sm disabled:bg-slate-100" />
+              </div>
+            </div>
+            ${r.isBulk ? `
+              <div>
+                <label class="block text-xs font-bold text-slate-600 mb-1">数量</label>
+                <input type="number" id="srQty" min="1" max="9999" value="${r.quantity}" ${isReturned ? 'disabled' : ''}
+                  class="w-28 px-3 py-2 rounded-xl border border-slate-300 text-sm disabled:bg-slate-100" />
+              </div>` : ''}
+            ${isReturned ? `
+              <div>
+                <label class="block text-xs font-bold text-slate-600 mb-1">返却日時</label>
+                <div class="px-3 py-2 rounded-xl bg-slate-100 text-sm font-semibold text-slate-700">${formatDateTimeDisplay(r.retDt)}</div>
+              </div>` : ''}
+          </div>
+        </div>
+        <div class="px-5 py-3.5 bg-slate-50 border-t border-slate-200 flex flex-wrap items-center justify-between gap-2">
+          <div class="flex gap-2">
+            ${!isReturned ? `<button onclick="openReturnConfirmModal(['${escapeJsAttr(r.syncId)}'], '${escapeJsAttr(r.equipmentName)}')" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold">返却処理</button>` : ''}
+            <button onclick="deleteRentalsBySyncIds(['${escapeJsAttr(r.syncId)}'])" class="px-3.5 py-2 rounded-xl bg-white border border-red-200 hover:bg-red-50 text-red-600 text-xs font-bold">削除</button>
+          </div>
+          <div class="flex gap-2 ml-auto">
+            <button onclick="closeModal()" class="px-4 py-2 rounded-xl bg-white border border-slate-300 hover:bg-slate-100 text-slate-700 text-sm font-bold">閉じる</button>
+            ${!isReturned ? `<button onclick="saveSingleRentalEdit('${escapeJsAttr(r.syncId)}')" class="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-sm font-bold">変更保存</button>` : ''}
+          </div>
+        </div>
+      `, 'max-w-lg');
+    }
+
+    async function saveSingleRentalEdit(syncId) {
+      const idx = state.rentals.findIndex(r => r.syncId === syncId);
+      if (idx < 0) return;
+      const target = state.rentals[idx];
+
+      const studentName = (document.getElementById('srStudentName').value || '').trim();
+      if (!studentName) {
+        showToast('氏名を入力してください', 'error');
+        return;
+      }
+
+      const rentDt = combineDateAndTimeInputs(document.getElementById('srRentDate').value, document.getElementById('srRentTime').value);
+      const dueDt = combineDateAndTimeInputs(document.getElementById('srDueDate').value, document.getElementById('srDueTime').value);
+      if (!rentDt || !dueDt) {
+        showToast('貸出開始日と返却期限日を正しく入力してください', 'error');
+        return;
+      }
+      if (dueDt <= rentDt) {
+        showToast('返却期限は貸出開始より後の日時を指定してください', 'error');
+        return;
+      }
+
+      const isBulk = !(target.equipmentId ?? '').trim();
+      const newQty = isBulk ? Math.max(1, parseInt(document.getElementById('srQty').value, 10) || 1) : 1;
+
+      const eq = state.equipments.find(e =>
+        buildEquipmentKey(e.equipmentId, e.equipmentName, e.equipmentModel) ===
+        buildEquipmentKey(target.equipmentId, target.equipmentName, target.equipmentModel)
+      );
+
+      if (eq && !canRentOrReserveQuantity(eq, newQty, rentDt, dueDt, syncId)) {
+        showToast('指定された期間は他の貸出・予約と重複、または在庫数を超えています', 'error');
+        return;
+      }
+
+      state.rentals[idx] = {
+        ...target,
+        studentId: target.studentId || '',
+        studentName,
+        quantity: newQty,
+        rentDate: formatDateTimeStorage(rentDt),
+        dueDate: formatDateTimeStorage(dueDt),
+      };
+
+      saveLocalCache();
+      closeModal();
+      refreshAllViews();
+      showToast('変更を保存しました', 'success');
+      await pushRentalsUpsert([state.rentals[idx]]);
+    }
+
+    // --- 返却日時指定モーダル ---
+    function openReturnConfirmModal(syncIds, targetLabel, afterCallback = null) {
+      const now = getNowMinute();
+      openModal(`
+        <div class="px-5 py-4 border-b border-slate-200 flex items-center justify-between">
+          <h3 class="text-base font-bold text-slate-800">返却処理</h3>
+          <button onclick="closeModal()" class="text-slate-400 hover:text-slate-600 text-xl leading-none">&times;</button>
+        </div>
+        <div class="p-5 space-y-4">
+          <p class="text-sm text-slate-700">「<strong>${escapeHtml(targetLabel)}</strong>」を返却済みにします。</p>
+          <div>
+            <label class="block text-xs font-bold text-slate-600 mb-1">返却日時</label>
+            <div class="flex gap-2">
+              <input type="date" id="retDateInput" value="${toDateInputString(now)}" class="flex-1 px-3 py-2 rounded-xl border border-slate-300 text-sm" />
+              <input type="time" id="retTimeInput" value="${toTimeInputString(now)}" class="w-28 px-3 py-2 rounded-xl border border-slate-300 text-sm" />
+            </div>
+          </div>
+        </div>
+        <div class="px-5 py-3.5 bg-slate-50 border-t border-slate-200 flex justify-end gap-2">
+          <button onclick="closeModal()" class="px-4 py-2 rounded-xl bg-white border border-slate-300 hover:bg-slate-100 text-slate-700 text-sm font-bold">キャンセル</button>
+          <button id="confirmReturnBtn" class="px-5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-bold">返却確定</button>
+        </div>
+      `, 'max-w-md');
+
+      document.getElementById('confirmReturnBtn').onclick = async () => {
+        const retDt = combineDateAndTimeInputs(
+          document.getElementById('retDateInput').value,
+          document.getElementById('retTimeInput').value
+        );
+        if (!retDt) {
+          showToast('返却日を正しく入力してください', 'error');
+          return;
+        }
+        const retStr = formatDateTimeStorage(retDt);
+        const idSet = new Set(syncIds);
+        const updated = [];
+
+        state.rentals.forEach(r => {
+          if (idSet.has(r.syncId)) {
+            r.returnDate = retStr;
+            updated.push(r);
+          }
+        });
+
+        saveLocalCache();
+        closeModal();
+        refreshAllViews();
+        showToast(`${updated.length}件を返却処理しました`, 'success');
+        if (afterCallback) afterCallback();
+        await pushRentalsUpsert(updated);
+      };
+    }
+
+    async function deleteRentalsBySyncIds(syncIds, afterCallback = null) {
+      openConfirmModal(
+        'データの削除確認',
+        `選択した ${syncIds.length}件 のデータを完全に削除しますか？`,
+        '削除する',
+        async () => {
+          const idSet = new Set(syncIds);
+          state.rentals = state.rentals.filter(r => !idSet.has(r.syncId));
+          saveLocalCache();
+          refreshAllViews();
+          showToast(`${syncIds.length}件を削除しました`, 'success');
+          if (afterCallback) afterCallback();
+          await pushRentalsDelete(syncIds);
+        }
+      );
+    }
+
+    // --- 期間指定削除モーダル ---
+    function openPeriodDeleteModal() {
+      const today = new Date();
+      const oneYearAgo = new Date(today.getFullYear() - 1, today.getMonth(), today.getDate());
+      const sixMonthsAgo = new Date(today.getFullYear(), today.getMonth() - 6, today.getDate());
+
+      openModal(`
+        <div class="px-5 py-4 border-b border-slate-200 flex items-center justify-between">
+          <h3 class="text-base font-bold text-slate-800">返却履歴の期間指定削除</h3>
+          <button onclick="closeModal()" class="text-slate-400 hover:text-slate-600 text-xl leading-none">&times;</button>
+        </div>
+        <div class="p-5 space-y-3">
+          <p class="text-sm text-slate-600">指定した期間内に返却された履歴データを一括削除します。</p>
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs font-bold text-slate-600 mb-1">開始日</label>
+              <input type="date" id="pdFromDate" value="${toDateInputString(oneYearAgo)}" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm" />
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-slate-600 mb-1">終了日</label>
+              <input type="date" id="pdToDate" value="${toDateInputString(sixMonthsAgo)}" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm" />
+            </div>
+          </div>
+        </div>
+        <div class="px-5 py-3.5 bg-slate-50 border-t border-slate-200 flex justify-end gap-2">
+          <button onclick="closeModal()" class="px-4 py-2 rounded-xl bg-white border border-slate-300 hover:bg-slate-100 text-slate-700 text-sm font-bold">キャンセル</button>
+          <button onclick="executePeriodDelete()" class="px-5 py-2 rounded-xl bg-red-600 hover:bg-red-700 text-white text-sm font-bold">一括削除</button>
+        </div>
+      `, 'max-w-md');
+    }
+
+    async function executePeriodDelete() {
+      const fromDt = combineDateAndTimeInputs(document.getElementById('pdFromDate').value, '00:00');
+      const toDt = combineDateAndTimeInputs(document.getElementById('pdToDate').value, '23:59');
+      if (!fromDt || !toDt) {
+        showToast('開始日と終了日を正しく入力してください', 'error');
+        return;
+      }
+      if (toDt < fromDt) {
+        showToast('終了日は開始日以降を指定してください', 'error');
+        return;
+      }
+
+      const targets = state.rentals.filter(r => {
+        if (!r.returnDate) return false;
+        const retDt = parseDateTime(r.returnDate);
+        return retDt && retDt >= fromDt && retDt <= toDt;
+      });
+
+      if (targets.length === 0) {
+        showToast('該当期間内の返却履歴はありません', 'info');
+        closeModal();
+        return;
+      }
+
+      const syncIds = targets.map(t => t.syncId);
+      const idSet = new Set(syncIds);
+      state.rentals = state.rentals.filter(r => !idSet.has(r.syncId));
+      saveLocalCache();
+      closeModal();
+      refreshAllViews();
+      showToast(`${syncIds.length}件の履歴を削除しました`, 'success');
+      await pushRentalsDelete(syncIds);
+    }
+
+    // =========================================================================
+    // 10. トースト通知 & サンプルデータ読み込み
+    // =========================================================================
+    function showToast(message, type = 'info') {
+      const container = document.getElementById('toastContainer');
+      const colors = {
+        success: 'bg-emerald-600 text-white',
+        error: 'bg-red-600 text-white',
+        info: 'bg-slate-800 text-white',
+      };
+      const el = document.createElement('div');
+      el.className = `pointer-events-auto px-4 py-3 rounded-xl shadow-lg text-xs sm:text-sm font-semibold transition-all duration-300 ${colors[type] || colors.info}`;
+      el.textContent = message;
+      container.appendChild(el);
+      setTimeout(() => {
+        el.style.opacity = '0';
+        setTimeout(() => el.remove(), 300);
+      }, 3400);
+    }
+
+    function loadDemoData() {
+      const now = getNowMinute();
+      const plus2d = new Date(now.getTime() + 2 * 86400000);
+      const minus1d = new Date(now.getTime() - 1 * 86400000);
+      const plus5d = new Date(now.getTime() + 5 * 86400000);
+
+      state.equipments = [
+        { equipmentId: 'CAM-001', equipmentName: 'Sony FX3', equipmentModel: 'ILME-FX3', category: 'カメラ', isUnderRepair: false, totalQuantity: 1, repairQuantity: 0, groupSortOrder: 1, modelSortOrder: 1, itemSortOrder: 1 },
+        { equipmentId: 'CAM-002', equipmentName: 'Sony FX3', equipmentModel: 'ILME-FX3', category: 'カメラ', isUnderRepair: false, totalQuantity: 1, repairQuantity: 0, groupSortOrder: 1, modelSortOrder: 1, itemSortOrder: 2 },
+        { equipmentId: 'MIC-001', equipmentName: 'ガンマイク', equipmentModel: 'NTG5', category: '音声機材', isUnderRepair: false, totalQuantity: 1, repairQuantity: 0, groupSortOrder: 2, modelSortOrder: 1, itemSortOrder: 1 },
+        { equipmentId: '', equipmentName: 'HDMIケーブル', equipmentModel: '', category: 'ケーブル', isUnderRepair: false, totalQuantity: 10, repairQuantity: 1, groupSortOrder: 3, modelSortOrder: 1, itemSortOrder: 1 },
+      ];
+      state.rentals = [
+        { syncId: generateSyncId(), equipmentId: 'CAM-001', equipmentName: 'Sony FX3', equipmentModel: 'ILME-FX3', quantity: 1, studentId: '', studentName: '山田 太郎', rentDate: formatDateTimeStorage(minus1d), dueDate: formatDateTimeStorage(plus2d), returnDate: '' },
+        { syncId: generateSyncId(), equipmentId: '', equipmentName: 'HDMIケーブル', equipmentModel: '', quantity: 3, studentId: '', studentName: '山田 太郎', rentDate: formatDateTimeStorage(minus1d), dueDate: formatDateTimeStorage(plus2d), returnDate: '' },
+        { syncId: generateSyncId(), equipmentId: 'MIC-001', equipmentName: 'ガンマイク', equipmentModel: 'NTG5', quantity: 1, studentId: '', studentName: '佐藤 花子', rentDate: formatDateTimeStorage(plus2d), dueDate: formatDateTimeStorage(plus5d), returnDate: '' },
+      ];
+      state.expandedGroups.add('Sony FX3');
+      state.expandedGroups.add('HDMIケーブル');
+      refreshAllViews();
+      showToast('サンプルデータを読み込みました', 'info');
+    }
+
+    // =========================================================================
+    // 11. 初期化
+    // =========================================================================
+    window.addEventListener('DOMContentLoaded', async () => {
+      const params = new URLSearchParams(window.location.search);
+      const queryGasUrl = (params.get('gas') || '').trim();
+      if (queryGasUrl && /^https?:\/\//i.test(queryGasUrl)) {
+        state.gasUrl = queryGasUrl;
+        localStorage.setItem(STORAGE_KEY_URL, queryGasUrl);
+      } else {
+        state.gasUrl = (localStorage.getItem(STORAGE_KEY_URL) || '').trim();
+      }
+
+      loadLocalCache();
+      refreshAllViews();
+
+      if (state.gasUrl) {
+        await syncFromSheet(true);
+      }
+
+      setInterval(() => {
+        const modalOpen = !document.getElementById('modalBackdrop').classList.contains('hidden');
+        if (state.gasUrl && !state.isSyncing && !modalOpen && document.visibilityState === 'visible') {
+          syncFromSheet(true);
+        }
+      }, 30000);
+    });
+  </script>
+</body>
+</html>
             sans: ['"Inter"', '"Noto Sans JP"', 'sans-serif'],
           },
           colors: {
