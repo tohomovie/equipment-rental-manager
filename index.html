@@ -35,7 +35,6 @@
       font-family: "Inter", "Noto Sans JP", sans-serif;
       -webkit-tap-highlight-color: transparent;
     }
-    /* カスタムスクロールバー */
     ::-webkit-scrollbar {
       width: 8px;
       height: 8px;
@@ -291,7 +290,7 @@
               class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" />
           </div>
           <div class="lg:col-span-2">
-            <label class="block text-xs font-bold text-slate-600 mb-1">型番</label>
+            <label class="block text-xs font-bold text-slate-600 mb-1">型番（任意）</label>
             <input type="text" id="masterModel" placeholder="例: ILME-FX3 / 3m"
               class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" />
           </div>
@@ -547,11 +546,6 @@
       return t ? t : BULK_ID_LABEL;
     }
 
-    function formatModelDisplay(model) {
-      const t = (model ?? '').trim();
-      return t ? t : '(型番なし)';
-    }
-
     function isRangeOverlapping(startA, endA, startB, endB) {
       return startA < endB && endA > startB;
     }
@@ -649,7 +643,8 @@
       let id = String(raw.equipmentId ?? raw.id ?? raw['管理番号'] ?? raw['機材ID'] ?? '').trim();
       if (id.toLowerCase() === BULK_ID_LABEL.toLowerCase()) id = '';
       const name = String(raw.equipmentName ?? raw.name ?? raw['機材名'] ?? '').trim();
-      const model = String(raw.equipmentModel ?? raw.model ?? raw['型番'] ?? raw['モデル'] ?? '').trim();
+      let model = String(raw.equipmentModel ?? raw.model ?? raw['型番'] ?? raw['モデル'] ?? '').trim();
+      if (model === '(型番なし)') model = '';
       let category = String(raw.category ?? raw['カテゴリ'] ?? raw['ジャンル'] ?? raw['分類'] ?? '').trim();
       if (!category) category = '未分類';
 
@@ -685,6 +680,8 @@
       const syncId = String(raw.syncId ?? '').trim() || generateSyncId();
       let equipmentId = String(raw.equipmentId ?? '').trim();
       if (equipmentId.toLowerCase() === BULK_ID_LABEL.toLowerCase()) equipmentId = '';
+      let equipmentModel = String(raw.equipmentModel ?? '').trim();
+      if (equipmentModel === '(型番なし)') equipmentModel = '';
 
       const rentDt = parseDateTime(raw.rentDate, getNowMinute());
       const dueDt = parseDateTime(raw.dueDate, getNowMinute());
@@ -694,7 +691,7 @@
         syncId,
         equipmentId,
         equipmentName: String(raw.equipmentName ?? '').trim(),
-        equipmentModel: String(raw.equipmentModel ?? '').trim(),
+        equipmentModel,
         quantity: Math.max(1, parseInt(raw.quantity ?? raw.qty ?? raw['数量'] ?? 1, 10) || 1),
         studentId: String(raw.studentId ?? '').trim(),
         studentName: String(raw.studentName ?? '').trim(),
@@ -1224,19 +1221,24 @@
           }
 
           for (const [modelVal, mItems] of modelGroups.entries()) {
-            const isModelExp = state.expandedModels.has(buildModelGroupKey(eqName, modelVal));
-            const mUnits = mItems.reduce((s, x) => s + x.totalQuantity, 0);
-            rowsHtml += `
-              <div onclick="toggleModelExpand('${escapeJsAttr(eqName)}', '${escapeJsAttr(modelVal)}')"
-                class="flex items-stretch bg-slate-50 hover:bg-blue-50/60 border-b border-slate-200 cursor-pointer select-none">
-                <div class="w-60 sm:w-64 shrink-0 pl-6 pr-3 py-1.5 text-xs font-bold text-blue-700 flex items-center gap-1.5 sticky left-0 bg-slate-50 z-10 border-r border-slate-200">
-                  <span>${isModelExp ? '▼' : '▶'}</span>
-                  <span class="truncate">${escapeHtml(formatModelDisplay(modelVal))}</span>
-                  <span class="text-slate-500 font-normal shrink-0">(${mUnits}点)</span>
-                </div>
-                <div class="flex-1"></div>
-              </div>`;
-            if (!isModelExp) continue;
+            const hasModel = modelVal !== '';
+            if (hasModel) {
+              const isModelExp = state.expandedModels.has(buildModelGroupKey(eqName, modelVal));
+              const mUnits = mItems.reduce((s, x) => s + x.totalQuantity, 0);
+              rowsHtml += `
+                <div onclick="toggleModelExpand('${escapeJsAttr(eqName)}', '${escapeJsAttr(modelVal)}')"
+                  class="flex items-stretch bg-slate-50 hover:bg-blue-50/60 border-b border-slate-200 cursor-pointer select-none">
+                  <div class="w-60 sm:w-64 shrink-0 pl-6 pr-3 py-1.5 text-xs font-bold text-blue-700 flex items-center gap-1.5 sticky left-0 bg-slate-50 z-10 border-r border-slate-200">
+                    <span>${isModelExp ? '▼' : '▶'}</span>
+                    <span class="truncate">${escapeHtml(modelVal)}</span>
+                    <span class="text-slate-500 font-normal shrink-0">(${mUnits}点)</span>
+                  </div>
+                  <div class="flex-1"></div>
+                </div>`;
+              if (!isModelExp) continue;
+            }
+
+            const itemIndentClass = hasModel ? 'pl-9' : 'pl-6';
 
             for (const eq of mItems) {
               const labelText = eq.isBulk
@@ -1282,7 +1284,7 @@
 
               rowsHtml += `
                 <div class="flex items-stretch border-b border-slate-100 hover:bg-slate-50/60">
-                  <div class="w-60 sm:w-64 shrink-0 pl-9 pr-2 py-2 text-xs ${eq.isUnderRepair ? 'text-red-600 font-semibold' : 'text-slate-700'} truncate sticky left-0 bg-white z-10 border-r border-slate-200 flex items-center"
+                  <div class="w-60 sm:w-64 shrink-0 ${itemIndentClass} pr-2 py-2 text-xs ${eq.isUnderRepair ? 'text-red-600 font-semibold' : 'text-slate-700'} truncate sticky left-0 bg-white z-10 border-r border-slate-200 flex items-center"
                     title="${escapeHtml(labelText)}">
                     <span class="truncate">${escapeHtml(labelText)}</span>
                   </div>
@@ -1472,7 +1474,8 @@
       let eqId = (document.getElementById('masterId').value || '').trim();
       if (eqId.toLowerCase() === BULK_ID_LABEL.toLowerCase()) eqId = '';
       const eqName = (document.getElementById('masterName').value || '').trim();
-      const eqModel = (document.getElementById('masterModel').value || '').trim();
+      let eqModel = (document.getElementById('masterModel').value || '').trim();
+      if (eqModel === '(型番なし)') eqModel = '';
       const eqCat = (document.getElementById('masterCategory').value || '').trim() || '未分類';
 
       if (!eqName) {
@@ -1553,7 +1556,9 @@
 
       state.equipments.sort(compareEquipmentItems);
       state.expandedGroups.add(eqName);
-      state.expandedModels.add(buildModelGroupKey(eqName, eqModel));
+      if (eqModel) {
+        state.expandedModels.add(buildModelGroupKey(eqName, eqModel));
+      }
 
       clearMasterForm();
       saveLocalCache();
@@ -1677,7 +1682,6 @@
 
         if (!isExp) continue;
 
-        // 型番グループ階層
         const modelGroups = new Map();
         for (const it of items) {
           const m = (it.equipmentModel || '').trim();
@@ -1686,21 +1690,26 @@
         }
 
         for (const [modelVal, mItems] of modelGroups.entries()) {
-          const isModelExp = state.expandedModels.has(buildModelGroupKey(eqName, modelVal));
-          const mTotal = mItems.reduce((s, x) => s + x.totalQuantity, 0);
-          const mAvail = mItems.reduce((s, x) => s + x.availableQtyNow, 0);
+          const hasModel = modelVal !== '';
+          if (hasModel) {
+            const isModelExp = state.expandedModels.has(buildModelGroupKey(eqName, modelVal));
+            const mTotal = mItems.reduce((s, x) => s + x.totalQuantity, 0);
+            const mAvail = mItems.reduce((s, x) => s + x.availableQtyNow, 0);
 
-          html += `
-            <div onclick="toggleModelExpand('${escapeJsAttr(eqName)}', '${escapeJsAttr(modelVal)}')"
-              class="pl-7 pr-4 py-2 bg-slate-50 hover:bg-blue-50/60 border-b border-slate-200 flex items-center justify-between gap-2 cursor-pointer">
-              <div class="flex items-center gap-2 text-xs font-bold text-blue-700">
-                <span>${isModelExp ? '▼' : '▶'}</span>
-                <span>型番: ${escapeHtml(formatModelDisplay(modelVal))}</span>
-              </div>
-              <span class="text-xs font-semibold text-slate-500">全${mTotal}点 (貸出可 ${mAvail})</span>
-            </div>`;
+            html += `
+              <div onclick="toggleModelExpand('${escapeJsAttr(eqName)}', '${escapeJsAttr(modelVal)}')"
+                class="pl-7 pr-4 py-2 bg-slate-50 hover:bg-blue-50/60 border-b border-slate-200 flex items-center justify-between gap-2 cursor-pointer">
+                <div class="flex items-center gap-2 text-xs font-bold text-blue-700">
+                  <span>${isModelExp ? '▼' : '▶'}</span>
+                  <span>型番: ${escapeHtml(modelVal)}</span>
+                </div>
+                <span class="text-xs font-semibold text-slate-500">全${mTotal}点 (貸出可 ${mAvail})</span>
+              </div>`;
 
-          if (!isModelExp) continue;
+            if (!isModelExp) continue;
+          }
+
+          const rowIndentClass = hasModel ? 'pl-12' : 'pl-7';
 
           for (const eq of mItems) {
             const eqKey = buildEquipmentKey(eq.equipmentId, eq.equipmentName, eq.equipmentModel);
@@ -1719,7 +1728,7 @@
             }
 
             html += `
-              <div class="pl-12 pr-4 py-2.5 border-b border-slate-100 hover:bg-slate-50 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+              <div class="${rowIndentClass} pr-4 py-2.5 border-b border-slate-100 hover:bg-slate-50 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                 <div class="flex flex-wrap items-center gap-2">
                   <span class="px-2 py-0.5 rounded-md bg-slate-100 border border-slate-200 text-xs font-bold text-slate-700">${escapeHtml(formatIdDisplay(eq.equipmentId))}</span>
                   <span class="text-sm font-semibold text-slate-800">${escapeHtml(eq.equipmentName)}</span>
@@ -1840,7 +1849,7 @@
       showToast('GAS連携URLを解除しました', 'info');
     }
 
-    // --- 新規貸出 / 予約モーダル（ジャンル分け ＋ 機材名 → 型番 階層ツリー） ---
+    // --- 新規貸出 / 予約モーダル（ジャンル分け ＋ 機材名 → 型番（型番あり時のみ）階層ツリー） ---
     let newRentalModalState = {
       selectedQuantities: new Map(), // key -> qty
       categoryFilter: 'すべて',
@@ -1876,7 +1885,9 @@
         const eq = state.equipments.find(e => buildEquipmentKey(e.equipmentId, e.equipmentName, e.equipmentModel) === key);
         if (eq) {
           newRentalModalState.expandedNames.add(eq.equipmentName);
-          newRentalModalState.expandedModels.add(buildModelGroupKey(eq.equipmentName, eq.equipmentModel || ''));
+          if (eq.equipmentModel) {
+            newRentalModalState.expandedModels.add(buildModelGroupKey(eq.equipmentName, eq.equipmentModel));
+          }
           if (canRentOrReserveQuantity(eq, 1, initRent, initDue)) {
             newRentalModalState.selectedQuantities.set(key, 1);
           }
@@ -1928,7 +1939,7 @@
           <!-- 機材選択セクション（ジャンルバー ＋ 検索 ＋ 階層ツリー） -->
           <div class="space-y-2.5">
             <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-              <span class="text-xs font-bold text-slate-700">貸出機材を選択（「機材名」→「型番」をクリックで展開）</span>
+              <span class="text-xs font-bold text-slate-700">貸出機材を選択（クリックで展開）</span>
               <input type="text" id="nrEquipSearch" oninput="newRentalModalState.keyword=this.value; refreshNewRentalEquipList()"
                 placeholder="機材名・型番・ID検索..."
                 class="w-full sm:w-52 px-3 py-1.5 rounded-xl border border-slate-300 text-xs focus:outline-none focus:ring-2 focus:ring-blue-500" />
@@ -2136,7 +2147,7 @@
 
             if (!isNameExpanded) continue;
 
-            // 第3階層: 型番グループ（機材名クリックダウン後に表示）
+            // 第3階層: 型番グループ（型番が登録されている場合のみ見出しを表示）
             const modelGroups = new Map();
             for (const eq of nameItems) {
               const m = (eq.equipmentModel || '').trim();
@@ -2145,33 +2156,38 @@
             }
 
             for (const [modelVal, modelItems] of modelGroups.entries()) {
-              const modelKey = buildModelGroupKey(eqName, modelVal);
-              const isModelExpanded = kw !== '' || newRentalModalState.expandedModels.has(modelKey);
-              const modelAvailSum = modelItems.reduce((s, eq) => {
-                const k = buildEquipmentKey(eq.equipmentId, eq.equipmentName, eq.equipmentModel);
-                return s + (availInfoMap.get(k)?.maxAvail || 0);
-              }, 0);
-              const modelSelectedCount = modelItems.reduce((s, eq) => {
-                const k = buildEquipmentKey(eq.equipmentId, eq.equipmentName, eq.equipmentModel);
-                return s + (newRentalModalState.selectedQuantities.has(k) ? 1 : 0);
-              }, 0);
+              const hasModel = modelVal !== '';
+              if (hasModel) {
+                const modelKey = buildModelGroupKey(eqName, modelVal);
+                const isModelExpanded = kw !== '' || newRentalModalState.expandedModels.has(modelKey);
+                const modelAvailSum = modelItems.reduce((s, eq) => {
+                  const k = buildEquipmentKey(eq.equipmentId, eq.equipmentName, eq.equipmentModel);
+                  return s + (availInfoMap.get(k)?.maxAvail || 0);
+                }, 0);
+                const modelSelectedCount = modelItems.reduce((s, eq) => {
+                  const k = buildEquipmentKey(eq.equipmentId, eq.equipmentName, eq.equipmentModel);
+                  return s + (newRentalModalState.selectedQuantities.has(k) ? 1 : 0);
+                }, 0);
 
-              html += `
-                <div onclick="toggleNewRentalModelGroup('${escapeJsAttr(eqName)}', '${escapeJsAttr(modelVal)}')"
-                  class="pl-7 pr-3.5 py-2 bg-slate-50 hover:bg-blue-50/70 border-b border-slate-200 flex items-center justify-between gap-2 cursor-pointer select-none">
-                  <div class="flex items-center gap-2 min-w-0">
-                    <span class="text-xs text-blue-600">${isModelExpanded ? '▼' : '▶'}</span>
-                    <span class="text-xs font-bold text-blue-800 truncate">型番: ${escapeHtml(formatModelDisplay(modelVal))}</span>
-                  </div>
-                  <div class="flex items-center gap-1.5 shrink-0">
-                    ${modelSelectedCount > 0 ? `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-blue-600 text-white">選択中 ${modelSelectedCount}件</span>` : ''}
-                    <span class="px-2 py-0.5 rounded-full text-[11px] font-semibold ${modelAvailSum > 0 ? 'bg-white text-emerald-700 border border-emerald-200' : 'bg-slate-200 text-slate-500'}">
-                      空き ${modelAvailSum}点
-                    </span>
-                  </div>
-                </div>`;
+                html += `
+                  <div onclick="toggleNewRentalModelGroup('${escapeJsAttr(eqName)}', '${escapeJsAttr(modelVal)}')"
+                    class="pl-7 pr-3.5 py-2 bg-slate-50 hover:bg-blue-50/70 border-b border-slate-200 flex items-center justify-between gap-2 cursor-pointer select-none">
+                    <div class="flex items-center gap-2 min-w-0">
+                      <span class="text-xs text-blue-600">${isModelExpanded ? '▼' : '▶'}</span>
+                      <span class="text-xs font-bold text-blue-800 truncate">型番: ${escapeHtml(modelVal)}</span>
+                    </div>
+                    <div class="flex items-center gap-1.5 shrink-0">
+                      ${modelSelectedCount > 0 ? `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-blue-600 text-white">選択中 ${modelSelectedCount}件</span>` : ''}
+                      <span class="px-2 py-0.5 rounded-full text-[11px] font-semibold ${modelAvailSum > 0 ? 'bg-white text-emerald-700 border border-emerald-200' : 'bg-slate-200 text-slate-500'}">
+                        空き ${modelAvailSum}点
+                      </span>
+                    </div>
+                  </div>`;
 
-              if (!isModelExpanded) continue;
+                if (!isModelExpanded) continue;
+              }
+
+              const itemIndentClass = hasModel ? 'pl-11' : 'pl-7';
 
               // 第4階層: 個体（管理番号）または数量管理
               for (const eq of modelItems) {
@@ -2205,7 +2221,7 @@
 
                 html += `
                   <div onclick="${info.canSelect ? `toggleNewRentalSelect('${escapeJsAttr(k)}')` : ''}"
-                    class="pl-11 pr-3.5 py-2.5 border-b border-slate-100 flex items-center justify-between gap-2 ${rowBg} ${info.canSelect ? 'cursor-pointer' : 'cursor-not-allowed'}">
+                    class="${itemIndentClass} pr-3.5 py-2.5 border-b border-slate-100 flex items-center justify-between gap-2 ${rowBg} ${info.canSelect ? 'cursor-pointer' : 'cursor-not-allowed'}">
                     <div class="flex items-center gap-2.5 min-w-0">
                       <input type="checkbox" ${checked ? 'checked' : ''} ${info.canSelect ? '' : 'disabled'}
                         onclick="event.stopPropagation(); toggleNewRentalSelect('${escapeJsAttr(k)}')"
@@ -2670,11 +2686,11 @@
         { equipmentId: 'CAM-001', equipmentName: 'Sony FX3', equipmentModel: 'ILME-FX3', category: 'カメラ', isUnderRepair: false, totalQuantity: 1, repairQuantity: 0, groupSortOrder: 1, modelSortOrder: 1, itemSortOrder: 1 },
         { equipmentId: 'CAM-002', equipmentName: 'Sony FX3', equipmentModel: 'ILME-FX3', category: 'カメラ', isUnderRepair: false, totalQuantity: 1, repairQuantity: 0, groupSortOrder: 1, modelSortOrder: 1, itemSortOrder: 2 },
         { equipmentId: 'MIC-001', equipmentName: 'ガンマイク', equipmentModel: 'NTG5', category: '音声機材', isUnderRepair: false, totalQuantity: 1, repairQuantity: 0, groupSortOrder: 2, modelSortOrder: 1, itemSortOrder: 1 },
-        { equipmentId: '', equipmentName: 'HDMIケーブル', equipmentModel: '3m', category: 'ケーブル', isUnderRepair: false, totalQuantity: 10, repairQuantity: 1, groupSortOrder: 3, modelSortOrder: 1, itemSortOrder: 1 },
+        { equipmentId: '', equipmentName: 'HDMIケーブル', equipmentModel: '', category: 'ケーブル', isUnderRepair: false, totalQuantity: 10, repairQuantity: 1, groupSortOrder: 3, modelSortOrder: 1, itemSortOrder: 1 },
       ];
       state.rentals = [
         { syncId: generateSyncId(), equipmentId: 'CAM-001', equipmentName: 'Sony FX3', equipmentModel: 'ILME-FX3', quantity: 1, studentId: '2026001', studentName: '山田 太郎', rentDate: formatDateTimeStorage(minus1d), dueDate: formatDateTimeStorage(plus2d), returnDate: '' },
-        { syncId: generateSyncId(), equipmentId: '', equipmentName: 'HDMIケーブル', equipmentModel: '3m', quantity: 3, studentId: '2026001', studentName: '山田 太郎', rentDate: formatDateTimeStorage(minus1d), dueDate: formatDateTimeStorage(plus2d), returnDate: '' },
+        { syncId: generateSyncId(), equipmentId: '', equipmentName: 'HDMIケーブル', equipmentModel: '', quantity: 3, studentId: '2026001', studentName: '山田 太郎', rentDate: formatDateTimeStorage(minus1d), dueDate: formatDateTimeStorage(plus2d), returnDate: '' },
         { syncId: generateSyncId(), equipmentId: 'MIC-001', equipmentName: 'ガンマイク', equipmentModel: 'NTG5', quantity: 1, studentId: '2026015', studentName: '佐藤 花子', rentDate: formatDateTimeStorage(plus2d), dueDate: formatDateTimeStorage(plus5d), returnDate: '' },
       ];
       state.expandedGroups.add('Sony FX3');
