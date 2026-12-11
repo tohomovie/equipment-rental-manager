@@ -9,7 +9,6 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+JP:wght@400;500;700&display=swap" rel="stylesheet" />
   <script>
-    // Tailwind CSS カスタムテーマ設定
     tailwind.config = {
       theme: {
         extend: {
@@ -36,7 +35,6 @@
       font-family: "Inter", "Noto Sans JP", sans-serif;
       -webkit-tap-highlight-color: transparent;
     }
-    /* カスタムスクロールバー */
     ::-webkit-scrollbar {
       width: 8px;
       height: 8px;
@@ -695,7 +693,7 @@
         equipmentName: String(raw.equipmentName ?? '').trim(),
         equipmentModel,
         quantity: Math.max(1, parseInt(raw.quantity ?? raw.qty ?? raw['数量'] ?? 1, 10) || 1),
-        studentId: String(raw.studentId ?? '').trim(),
+        studentId: '',
         studentName: String(raw.studentName ?? '').trim(),
         rentDate: formatDateTimeStorage(rentDt),
         dueDate: formatDateTimeStorage(dueDt),
@@ -824,7 +822,7 @@
           equipmentName: r.equipmentName,
           equipmentModel: r.equipmentModel || '',
           quantity: Math.max(1, Number(r.quantity) || 1),
-          studentId: r.studentId || '',
+          studentId: '',
           studentName: r.studentName,
           rentDate: r.rentDate,
           dueDate: r.dueDate,
@@ -997,10 +995,9 @@
     function groupRentalsByPerson(records, isHistory) {
       const map = new Map();
       for (const r of records) {
-        const sid = (r.studentId || '').trim();
-        const key = `${sid.toUpperCase()}\u001F${r.studentName}`;
+        const key = (r.studentName || '').trim();
         if (!map.has(key)) {
-          map.set(key, { studentId: sid, studentName: r.studentName, records: [] });
+          map.set(key, { studentName: r.studentName, records: [] });
         }
         map.get(key).records.push(r);
       }
@@ -1030,7 +1027,7 @@
         .map(enrichRentalRecord)
         .filter(r => !r.retDt)
         .filter(r => cat === 'すべて' || r.category === cat)
-        .filter(r => !kw || [r.studentId, r.studentName, r.equipmentName, r.equipmentModel, r.equipmentId, r.category]
+        .filter(r => !kw || [r.studentName, r.equipmentName, r.equipmentModel, r.equipmentId, r.category]
           .some(v => String(v || '').toLowerCase().includes(kw)));
 
       const groups = groupRentalsByPerson(filtered, false);
@@ -1075,16 +1072,12 @@
         const minRent = new Date(Math.min(...g.records.map(r => r.rentDt)));
         const maxDue = new Date(Math.max(...g.records.map(r => r.dueDt)));
         const syncIdsJson = escapeHtml(JSON.stringify(g.records.map(r => r.syncId)));
-        const studentIdBadge = g.studentId
-          ? `<span class="px-2 py-0.5 rounded-md bg-slate-800 text-white text-xs font-bold">${escapeHtml(g.studentId)}</span>`
-          : '';
 
         return `
-          <div onclick="openPersonDetailModal('${escapeJsAttr(g.studentId)}', '${escapeJsAttr(g.studentName)}', false)"
+          <div onclick="openPersonDetailModal('${escapeJsAttr(g.studentName)}', false)"
             class="rounded-2xl border ${cardBorder} p-4 shadow-sm hover:shadow-md transition cursor-pointer">
             <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-2.5">
               <div class="flex flex-wrap items-center gap-2">
-                ${studentIdBadge}
                 <span class="text-base font-bold text-slate-800">${escapeHtml(g.studentName)}</span>
                 ${badgeHtml}
               </div>
@@ -1165,7 +1158,7 @@
       const matchedKeys = new Set();
       if (kw) {
         for (const r of monthRentals) {
-          if ([r.studentId, r.studentName].some(v => String(v || '').toLowerCase().includes(kw))) {
+          if (String(r.studentName || '').toLowerCase().includes(kw)) {
             matchedKeys.add(buildEquipmentKey(r.equipmentId, r.equipmentName, r.equipmentModel));
           }
         }
@@ -1279,11 +1272,10 @@
                 const widthPx = Math.max(28, (endDay - startDay + 1) * 32 - 4);
                 const barColor = r.retDt ? 'bg-emerald-500' : (r.isOverdue ? 'bg-red-600' : (r.isScheduled ? 'bg-amber-500' : 'bg-blue-600'));
                 const barLabel = eq.isBulk ? `${r.studentName} (x${r.quantity})` : r.studentName;
-                const tooltipUser = r.studentId ? `${r.studentName} (${r.studentId})` : r.studentName;
 
                 barsHtml += `<button onclick="event.stopPropagation(); openSingleRentalModal('${escapeJsAttr(r.syncId)}')"
                   style="left:${leftPx}px; width:${widthPx}px;"
-                  title="${escapeHtml(tooltipUser)} | ${formatShortDateTime(r.rentDt)} ～ ${formatShortDateTime(r.dueDt)}"
+                  title="${escapeHtml(r.studentName)} | ${formatShortDateTime(r.rentDt)} ～ ${formatShortDateTime(r.dueDt)}"
                   class="absolute top-1.5 h-6 px-1.5 rounded-md ${barColor} text-white text-[11px] font-bold truncate shadow-sm hover:brightness-110 transition text-left">
                   ${escapeHtml(barLabel)}
                 </button>`;
@@ -1340,7 +1332,7 @@
         .map(enrichRentalRecord)
         .filter(r => !!r.retDt)
         .filter(r => cat === 'すべて' || r.category === cat)
-        .filter(r => !kw || [r.studentId, r.studentName, r.equipmentName, r.equipmentModel, r.equipmentId, r.category]
+        .filter(r => !kw || [r.studentName, r.equipmentName, r.equipmentModel, r.equipmentId, r.category]
           .some(v => String(v || '').toLowerCase().includes(kw)));
 
       const groups = groupRentalsByPerson(filtered, true);
@@ -1370,16 +1362,12 @@
         }).join('');
 
         const latestRet = new Date(Math.max(...g.records.map(r => r.retDt)));
-        const studentIdBadge = g.studentId
-          ? `<span class="px-2 py-0.5 rounded-md bg-slate-700 text-white text-xs font-bold">${escapeHtml(g.studentId)}</span>`
-          : '';
 
         return `
-          <div onclick="openPersonDetailModal('${escapeJsAttr(g.studentId)}', '${escapeJsAttr(g.studentName)}', true)"
+          <div onclick="openPersonDetailModal('${escapeJsAttr(g.studentName)}', true)"
             class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm hover:shadow-md transition cursor-pointer">
             <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-2.5">
               <div class="flex flex-wrap items-center gap-2">
-                ${studentIdBadge}
                 <span class="text-base font-bold text-slate-800">${escapeHtml(g.studentName)}</span>
                 ${badgeHtml}
               </div>
@@ -1399,7 +1387,7 @@
         .map(enrichRentalRecord)
         .filter(r => !!r.retDt)
         .filter(r => cat === 'すべて' || r.category === cat)
-        .filter(r => !kw || [r.studentId, r.studentName, r.equipmentName, r.equipmentModel, r.equipmentId, r.category]
+        .filter(r => !kw || [r.studentName, r.equipmentName, r.equipmentModel, r.equipmentId, r.category]
           .some(v => String(v || '').toLowerCase().includes(kw)));
 
       if (records.length === 0) {
@@ -1412,7 +1400,7 @@
         return /[",\r\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
       };
 
-      const lines = ['SyncID,カテゴリ,機材名,型番,管理番号,数量,学籍番号,氏名,貸出開始,返却期限,返却日時,備考'];
+      const lines = ['SyncID,カテゴリ,機材名,型番,管理番号,数量,氏名,貸出開始,返却期限,返却日時,備考'];
       for (const r of records) {
         lines.push([
           r.syncId,
@@ -1421,7 +1409,6 @@
           r.equipmentModel,
           r.isBulk ? BULK_ID_LABEL : r.equipmentId,
           r.quantity,
-          r.studentId,
           r.studentName,
           r.rentDate,
           r.dueDate,
@@ -1859,7 +1846,7 @@
       showToast('GAS連携URLを解除しました', 'info');
     }
 
-    // --- 新規貸出 / 予約モーダル（氏名入力のみ・ジャンル分け ＋ 機材名 → 型番 階層ツリー） ---
+    // --- 新規貸出 / 予約モーダル（ジャンル分け ＋ 機材名 → 型番（型番あり時のみ）階層ツリー） ---
     let newRentalModalState = {
       selectedQuantities: new Map(), // key -> qty
       categoryFilter: 'すべて',
@@ -1914,7 +1901,7 @@
         </div>
 
         <div class="p-4 sm:p-5 overflow-y-auto space-y-4 flex-1">
-          <!-- 利用者（氏名）・期間入力 -->
+          <!-- 利用者・期間入力 -->
           <div class="bg-slate-50 rounded-xl border border-slate-200 p-3.5 grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div class="sm:col-span-2">
               <label class="block text-xs font-bold text-slate-600 mb-1">氏名 <span class="text-red-500">*</span></label>
@@ -2332,12 +2319,10 @@
     }
 
     // --- 利用者別 詳細モーダル ---
-    function openPersonDetailModal(studentId, studentName, isHistory) {
-      const targetSid = (studentId || '').trim().toUpperCase();
+    function openPersonDetailModal(studentName, isHistory) {
       const records = state.rentals
         .map(enrichRentalRecord)
         .filter(r => (isHistory ? !!r.retDt : !r.retDt) &&
-          (r.studentId || '').trim().toUpperCase() === targetSid &&
           r.studentName === studentName);
 
       if (records.length === 0) {
@@ -2353,11 +2338,11 @@
           : (r.isOverdue ? '<span class="text-xs font-bold text-red-600">延滞中</span>' : (r.isScheduled ? '<span class="text-xs font-bold text-amber-600">予約中</span>' : '<span class="text-xs font-bold text-blue-600">貸出中</span>'));
 
         const actionBtns = isHistory
-          ? `<button onclick="deleteRentalsBySyncIds(['${escapeJsAttr(r.syncId)}'], () => openPersonDetailModal('${escapeJsAttr(studentId)}', '${escapeJsAttr(studentName)}', true))"
+          ? `<button onclick="deleteRentalsBySyncIds(['${escapeJsAttr(r.syncId)}'], () => openPersonDetailModal('${escapeJsAttr(studentName)}', true))"
                class="px-2.5 py-1 rounded-lg bg-red-50 hover:bg-red-100 text-red-700 text-xs font-bold">削除</button>`
           : `<div class="flex items-center gap-1.5">
                <button onclick="openSingleRentalModal('${escapeJsAttr(r.syncId)}')" class="px-2.5 py-1 rounded-lg bg-blue-50 hover:bg-blue-100 text-blue-700 text-xs font-bold">編集</button>
-               <button onclick="openReturnConfirmModal(['${escapeJsAttr(r.syncId)}'], '${escapeJsAttr(r.equipmentName)}', () => openPersonDetailModal('${escapeJsAttr(studentId)}', '${escapeJsAttr(studentName)}', false))"
+               <button onclick="openReturnConfirmModal(['${escapeJsAttr(r.syncId)}'], '${escapeJsAttr(r.equipmentName)}', () => openPersonDetailModal('${escapeJsAttr(studentName)}', false))"
                  class="px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold">返却</button>
              </div>`;
 
@@ -2387,15 +2372,11 @@
             class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold">すべて返却</button>
         </div>`;
 
-      const personHeaderSubtitle = studentId
-        ? `学籍番号: ${escapeHtml(studentId)} ／ 氏名: ${escapeHtml(studentName)}（計 ${records.length}件）`
-        : `氏名: ${escapeHtml(studentName)}（計 ${records.length}件）`;
-
       openModal(`
         <div class="px-5 py-4 border-b border-slate-200 flex items-center justify-between">
           <div>
             <h3 class="text-base font-bold text-slate-800">${isHistory ? '返却履歴詳細' : '貸出・予約詳細'}</h3>
-            <p class="text-xs text-slate-500 mt-0.5">${personHeaderSubtitle}</p>
+            <p class="text-xs text-slate-500 mt-0.5">氏名: ${escapeHtml(studentName)}（計 ${records.length}件）</p>
           </div>
           <button onclick="closeModal()" class="text-slate-400 hover:text-slate-600 text-xl leading-none">&times;</button>
         </div>
@@ -2510,7 +2491,7 @@
 
       state.rentals[idx] = {
         ...target,
-        studentId: target.studentId || '',
+        studentId: '',
         studentName,
         quantity: newQty,
         rentDate: formatDateTimeStorage(rentDt),
